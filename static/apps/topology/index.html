@@ -474,48 +474,20 @@ input[type=range]{width:100%; accent-color:var(--brand-500); height:18px;}
 }
 
 /* v0.98: 流式输出样式 */
-.ai-msg.streaming{
-  border-left: 3px solid var(--brand-400);
-  background: linear-gradient(90deg, var(--brand-50) 0%, transparent 100%);
-  animation: streaming-pulse 2s ease-in-out infinite;
-}
-@keyframes streaming-pulse {
-  0%, 100% { border-left-color: var(--brand-400); }
-  50% { border-left-color: var(--brand-600); }
-}
-.ai-stream-body{
-  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--ink-700);
-  white-space: pre-wrap;
-  word-break: break-all;
-  max-height: 200px;
-  overflow-y: auto;
-  padding: 8px;
-  background: rgba(0,0,0,0.02);
-  border-radius: 6px;
-  margin-top: 4px;
-}
-.ai-msg.streaming .ai-meta{
-  display: flex;
-  align-items: center;
-}
+.ai-msg.bot.streaming{border-inline-start:3px solid var(--brand-400);}
 
 /* v0.98: 流式绘图确认按钮 */
 .ac-apply{padding:6px 16px;border:none;border-radius:6px;background:linear-gradient(135deg,var(--brand-500),var(--brand-700));color:#fff;cursor:pointer;font-size:12px;font-weight:600;}
 .ac-apply:hover{filter:brightness(1.08);}
-.ac-cancel{padding:6px 16px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink-600);cursor:pointer;font-size:12px;}
-.ac-cancel:hover{background:var(--ink-50);}
+.ac-apply:disabled{opacity:.5;cursor:default;}
 /* ============ v0.99.2: 连接线流动动画 (CSS 驱动, 不用 SMIL; 与 topo-move 原型同方案) ============ */
-@keyframes vwDashFwd{to{stroke-dashoffset:-15;}}
-@keyframes vwDashRev{to{stroke-dashoffset:15;}}
+@keyframes vwDashFwd{to{stroke-dashoffset:calc(-1 * var(--flow-cycle));}}
+@keyframes vwDashRev{to{stroke-dashoffset:var(--flow-cycle);}}
 @keyframes vwPackFwd{to{offset-distance:100%;}}
 @keyframes vwPackRev{from{offset-distance:100%;}to{offset-distance:0%;}}
-.flow-fwd{stroke-dasharray:9 6;animation:vwDashFwd 1.4s linear infinite;}
-.flow-rev{stroke-dasharray:9 6;animation:vwDashRev 1.4s linear infinite;}
-.flow-bi-a{stroke-dasharray:9 6;animation:vwDashFwd 1.4s linear infinite;}
-.flow-bi-b{stroke-dasharray:9 6;animation:vwDashRev 1.4s linear infinite;opacity:.38;}
+.flow-fwd,.flow-bi-a{animation:vwDashFwd var(--flow-duration) linear infinite;}
+.flow-rev,.flow-bi-b{animation:vwDashRev var(--flow-duration) linear infinite;}
+.flow-bi-b{opacity:.46;}
 .flow-packet{fill:#ffffff;stroke:var(--brand-500);stroke-width:1.1;pointer-events:none;}
 .flow-packet.p-fwd{animation:vwPackFwd var(--pdur,1.5s) linear infinite;animation-delay:var(--pdel,0s);}
 .flow-packet.p-rev{animation:vwPackRev var(--pdur,1.5s) linear infinite;animation-delay:var(--pdel,0s);}
@@ -570,6 +542,11 @@ input[type=range]{width:100%; accent-color:var(--brand-500); height:18px;}
 #shapesLayer.dim g.hl text{font-weight:700;}
 </style>
 <link rel="stylesheet" href="topotash-topology.css">
+<script src="ai-topology.js"></script>
+<script src="topology-layout.js"></script>
+<script src="topology-zones.js"></script>
+<script src="ai-topology-edit.js"></script>
+<script src="ai-topology-editor.js"></script>
 <!-- ELK.js 内嵌 (v0.98) -->
 <script>
 (function(f){if(typeof exports==="object"&&typeof module!=="undefined"){module.exports=f()}else if(typeof define==="function"&&define.amd){define([],f)}else{var g;if(typeof window!=="undefined"){g=window}else if(typeof global!=="undefined"){g=global}else if(typeof self!=="undefined"){g=self}else{g=this}g.ELK = f()}})(function(){var define,module,exports;return (function(){function r(e,n,t){function o(i,f){if(!n[i]){if(!e[i]){var c="function"==typeof require&&require;if(!f&&c)return c(i,!0);if(u)return u(i,!0);var a=new Error("Cannot find module '"+i+"'");throw a.code="MODULE_NOT_FOUND",a}var p=n[i]={exports:{}};e[i][0].call(p.exports,function(r){var n=e[i][1][r];return o(n||r)},p,p.exports,r,e,n,t)}return n[i].exports}for(var u="function"==typeof require&&require,i=0;i<t.length;i++)o(t[i]);return o}return r})()({1:[function(require,module,exports){
@@ -7310,6 +7287,7 @@ module.exports = Worker;
     <div class="tb-group">
       <button class="btn active" id="toolSelect" data-tip="选择工具 (V)"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4 2.5 20 13l-7.2 1.5L9 21 4 2.5Z" opacity=".9"/></svg></button>
       <button class="btn" id="toolText" data-tip="文本工具 (T)"><span style="font-weight:700;font-size:14px;font-family:Georgia,serif;">T</span></button>
+      <button class="btn" id="btnNewZone" data-tip="新建分区" aria-label="新建分区"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8m-4-4h8"/></svg></button>
       <span class="tb-sep"></span>
       <select id="connTool" title="连接线工具 (L) / 折线 / 直线">
         <option value="line" selected>直线连线</option>
@@ -7464,19 +7442,19 @@ module.exports = Worker;
           <div id="aiChat"></div>
           <div id="aiInputArea">
             <div id="aiQuickTips">
-              <button data-tip-text="画一个办公网：核心交换机下面接两台接入交换机，各连三台电脑" title="点击填入输入框（可修改后发送）：画一个办公网：核心交换机下面接两台接入交换机，各连三台电脑">办公网</button>
-              <button data-tip-text="画一个数据中心：核心交换机下接数据库、应用服务器、备份服务器" title="点击填入输入框（可修改后发送）：画一个数据中心：核心交换机下接数据库、应用服务器、备份服务器">数据中心</button>
-              <button data-tip-text="画：外网 -> 防火墙 -> 核心路由器，路由器接两台服务器" title="点击填入输入框（可修改后发送）：画：外网 -> 防火墙 -> 核心路由器，路由器接两台服务器">外网接入</button>
+              <button data-tip-text="画园区网：两台核心交换机互联，三台接入交换机分别双上联到两台核心。每台接入各连一个办公终端组。">园区网</button>
+              <button data-tip-text="画数据中心：两台 Spine，每台 Leaf 各上联两台 Spine；业务区和存储区分别接自己的 Leaf，应用服务器访问存储。">数据中心</button>
+              <button data-tip-text="画智算集群：两台 GPU 服务器各连接两台训练网交换机，训练链路都是 400G；每台 GPU 服务器另接一台独立的带外管理交换机。">智算集群</button>
               <button id="aiAttachBtn" title="添加拓扑照片/截图（也可直接在输入框粘贴，最多 2 张）">+ 图片</button>
               <button id="aiClearChat" title="清空对话记录">清空对话</button>
             </div>
             <div id="aiAttachPreview"></div>
             <div id="aiInputRow">
-              <textarea id="aiInput" placeholder="描述拓扑，或直接粘贴拓扑照片/截图…"></textarea>
+              <textarea id="aiInput" placeholder="聊聊你想画的拓扑…"></textarea>
               <button id="aiSend" title="发送 (Enter 发送 / Shift+Enter 换行)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
             </div>
             <input type="file" id="aiImageInput" accept="image/*" multiple style="display:none">
-            <div id="aiHint">直接粘贴拓扑照片/截图（最多 2 张），AI 会先识别设备与连线再生成预览；也可点「+ 图片」。<span id="elkStatus" style="display:inline-block;margin-left:4px;font-size:10px;padding:1px 5px;border-radius:3px;background:var(--brand-50);color:var(--brand-600);">布局引擎加载中...</span><span class="link" id="aiOpenSettings">全局 AI 设置</span></div>
+            <div id="aiHint"><span id="elkStatus" style="display:inline-block;margin-left:4px;font-size:10px;padding:1px 5px;border-radius:3px;background:var(--brand-50);color:var(--brand-600);">布局引擎加载中...</span><span class="link" id="aiOpenSettings">全局 AI 设置</span></div>
           </div>
         </div>
       </div>
@@ -7595,7 +7573,7 @@ const state = {
   shapeToPlace:null,        // {kind,...}
   zoom:1, pan:{x:0,y:0},
   grid:20, showGrid:true, snap:true, showRuler:true,
-  sel:new Set(), primaryId:null,
+  sel:new Set(), zoneSel:new Set(), primaryId:null,
   idc:1,
   dirty:false,
   history:[], hIndex:-1,
@@ -7609,7 +7587,7 @@ const state = {
   demo:false, cardNode:null, hoverConn:null,   // v0.99.3: 演示模式开关/详情卡/悬停高亮
 };
 
-const model = { shapes:{}, order:[], groups:{}, imagePool:{} };
+const model = { shapes:{}, order:[], groups:{}, zones:Object.create(null), imagePool:{} };
 
 /* ================= imagePool: v0.91 图片去重 ================= */
 let _imgIdCounter = 0;
@@ -7757,7 +7735,9 @@ function restore(idx){
   model.shapes = m.shapes; model.order = m.order;
   model.imagePool = m.imagePool || {};
   model.groups = m.groups || {};
-  state.sel.clear(); state.primaryId = null;
+  loadTopologyZones(model,m.zones);
+  selectOnly(null);
+  lastUpId = null;
   state.dirty = true;
   syncDocTitle();
   scheduleAutosave();
@@ -7775,7 +7755,7 @@ function scheduleAutosave(){
   clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(()=>{
     try{
-      const data = JSON.stringify({v:3, shapes:model.shapes, order:model.order, groups:model.groups, imagePool:model.imagePool});
+      const data = JSON.stringify({v:3, ...model});
       if (data.length > 3.5*1024*1024){
         // v0.65: 超出 localStorage 限额时提示用户(30s 内最多一次, 避免刷屏)
         const now = Date.now();
@@ -7810,6 +7790,7 @@ function restoreDraft(){
     model.order = d.order || Object.keys(d.shapes);
     model.groups = d.groups || {};
     model.imagePool = d.imagePool || {};
+    loadTopologyZones(model,d.zones);
     imagePoolMigrate();
     cleanupGroups();
     normalizeShapes();
@@ -7817,7 +7798,7 @@ function restoreDraft(){
     if ((d.v||0) < 3) discardLegacyNetDevices();
     state.idc = 0;
     for (const id of Object.keys(model.shapes)){ const n=parseInt(id.replace(/\D/g,''))||0; if(n>state.idc) state.idc=n; }
-    state.sel.clear(); state.primaryId = null;
+    selectOnly(null);
     state.history=[]; state.hIndex=-1;
     commit();
     state.dirty = true;
@@ -7837,8 +7818,7 @@ const MASTER_LABELS = { server:'服务器', db:'数据库', switch:'交换机', 
   storage:'存储', cluster:'集群', software:'软件' };
 
 function newId(){ return 'n' + (++state.idc); }
-function createShape(kind, x, y, w, h){
-  const id = newId();
+function makeShape(id, kind, x, y, w, h){
   const def = MASTER_DEFAULTS[kind];
   const isMaster = !!def;
   const sh = {
@@ -7857,13 +7837,21 @@ function createShape(kind, x, y, w, h){
     fields:[],                    // v0.99.3: 自定义字段 [{k,v}]（演示模式详情卡数据源）
   };
   if (kind==='text'){ sh.fill='rgba(0,0,0,0)'; sh.stroke='none'; sh.fontSize=14; sh.textAlign='center'; }
-  model.shapes[id]=sh; model.order.push(id);
   return sh;
+}
+function createShape(kind, x, y, w, h){
+  const id = newId();
+  const shape = makeShape(id, kind, x, y, w, h);
+  model.shapes[id]=shape; model.order.push(id);
+  return shape;
+}
+function makeConnector(id, kind, s, e){
+  return { id, type:'connector', kind: kind || 'line', start:s, end:e, custom:false, points:[],
+    stroke:'#3a4657', strokeWidth:1.6, dash:null, arrowStart:false, arrowEnd:false, text:'', flow:'off' };
 }
 function createConnector(kind, s, e){
   const id = newId();
-  const c = { id, type:'connector', kind: kind || 'line', start:s, end:e, custom:false, points:[],
-    stroke:'#3a4657', strokeWidth:1.6, dash:null, arrowStart:false, arrowEnd:false, text:'', flow:'off' };
+  const c = makeConnector(id, kind, s, e);
   model.shapes[id]=c; model.order.push(id);
   return c;
 }
@@ -7906,15 +7894,12 @@ function itemBBox(id){
 /* ================= 端口与折线路由 ================= */
 /* 端口方向映射: 四角锚点路由时取主方向(NW/NE 向上, SW/SE 向下) */
 const PORT_DIR = {N:'N',E:'E',S:'S',W:'W',NW:'N',NE:'N',SW:'S',SE:'S'};
-function portPos(shapeId, port){
-  const s=getShape(shapeId);
+function portPos(shapeId, port, ratio = .5, shapes = model.shapes){
+  const s=shapes[shapeId];
   if (!s || s.type!=='shape') return {x:0,y:0};
-  const b=bboxOf(shapeId), cx=b.cx, cy=b.cy;
-  /* 8 端口: 四边中点 + 四角锚点 */
-  const map={W:{x:b.x,y:cy}, N:{x:cx,y:b.y}, E:{x:b.r,y:cy}, S:{x:cx,y:b.b},
-    NW:{x:b.x,y:b.y}, NE:{x:b.r,y:b.y}, SW:{x:b.x,y:b.b}, SE:{x:b.r,y:b.b}};
-  let p=map[port]||map.W;
-  if (s.rot!==0){
+  let p=TopologyLayout.anchorPoint(s,port,ratio);
+  if (s.rot){
+    const cx=s.x+s.w/2, cy=s.y+s.h/2;
     const rad=s.rot*Math.PI/180, cs=Math.cos(rad), sn=Math.sin(rad);
     const dx=p.x-cx, dy=p.y-cy;
     p={ x:cx+dx*cs-dy*sn, y:cy+dx*sn+dy*cs };
@@ -7951,9 +7936,11 @@ function routeElbow(s,e){
   }
   return out;
 }
-function getConnectorPoints(c){
-  const sEnd = cEndPoint(c,false), eEnd = cEndPoint(c,true);
+function getConnectorPoints(c, shapes = model.shapes){
+  const sEnd = cEndPoint(c,false,shapes), eEnd = cEndPoint(c,true,shapes);
   if (c.kind==='line') return [sEnd,eEnd];
+  const routed = topologyRoute(c, shapes);
+  if (routed) return routed.points;
   if (c.custom && c.points.length>=2){
     const pts = c.points.map(p=>({x:p.x,y:p.y}));
     pts[0]=sEnd; pts[pts.length-1]=eEnd;
@@ -7964,9 +7951,10 @@ function getConnectorPoints(c){
   const eDir = eRef.shapeId ? (PORT_DIR[eRef.port] || eRef.port) : (Math.abs(eEnd.x-sEnd.x)>=Math.abs(eEnd.y-sEnd.y) ? (eEnd.x>=sEnd.x?'W':'E') : (eEnd.y>=sEnd.y?'N':'S'));
   return routeElbow({x:sEnd.x,y:sEnd.y,dir:sDir},{x:eEnd.x,y:eEnd.y,dir:eDir});
 }
-function cEndPoint(c,isEnd){
+function cEndPoint(c,isEnd,shapes = model.shapes){
   const ref = isEnd ? c.end : c.start;
-  if (ref.shapeId && isShape(ref.shapeId)) return portPos(ref.shapeId, ref.port);
+  const ratio = Number.isFinite(ref.ratio) ? Math.max(0, Math.min(1, ref.ratio)) : .5;
+  if (shapes[ref.shapeId]?.type === 'shape') return portPos(ref.shapeId, ref.port, ratio, shapes);
   return {x:ref.x, y:ref.y};
 }
 
@@ -8229,9 +8217,18 @@ function render(){
   }
   // 形状
   shapesLayer.innerHTML='';
-  for (const id of model.order){
-    const s = model.shapes[id]; if (!s) continue;
-    if (s.type==='connector'){ renderConnector(s); continue; }
+  renderDrawing(model, shapesLayer);
+  renderOverlay();
+  syncStatus();
+  syncEmptyHint();
+  demoApplyHover();   // v0.99.3: 演示模式悬停/卡片清理
+}
+
+function renderDrawing(drawing, layer){
+  renderTopologyZones(drawing, layer);
+  for (const id of drawing.order){
+    const s = drawing.shapes[id]; if (!s) continue;
+    if (s.type==='connector'){ renderConnector(s, drawing, layer); continue; }
     const g = svgEl('g',{id:'shp-'+id, 'data-id':id});
     if (s.pop){ g.classList.add('shape-pop'); s.pop=false; }
     const cx=s.x+s.w/2, cy=s.y+s.h/2;
@@ -8242,12 +8239,8 @@ function render(){
     body.setAttribute('transform', `translate(${s.x} ${s.y})`);
     body.innerHTML = shapeInner(s);
     g.appendChild(body);
-    shapesLayer.appendChild(g);
+    layer.appendChild(g);
   }
-  renderOverlay();
-  syncStatus();
-  syncEmptyHint();
-  demoApplyHover();   // v0.99.3: 演示模式悬停/卡片清理
 }
 
 /* ---------- v0.6 渲染节流: 高频 pointermove 合并为每帧一次渲染 ---------- */
@@ -8286,13 +8279,13 @@ function highlightPorts(hoverId){
   _portHoverId = hoverId;
   overlay.querySelectorAll('.port-hl').forEach(el=>el.remove());
   if (!hoverId || !isShape(hoverId)) return;
-  for (const pt of ['N','E','S','W','NW','NE','SW','SE']){
+  for (const pt of TopologyLayout.ports){
     const p=portPos(hoverId, pt);
     overlay.appendChild(svgEl('rect',{class:'port-hl', x:p.x-4, y:p.y-4, width:8, height:8, rx:2, fill:'#fff', stroke:'#5b6cf0','stroke-width':1.6, style:'pointer-events:none'}));
   }
 }
 function syncEmptyHint(){
-  const empty = model.order.length===0;
+  const empty = model.order.length===0 && !Object.keys(model.zones).length;
   const el=$('#emptyHint');
   if (el) el.style.display = empty ? 'flex' : 'none';
 }
@@ -8328,12 +8321,12 @@ function pathMidPoint(pts){
 }
 let flowSeq = 0;
 const FLOW_PATH_OK = (typeof CSS!=='undefined' && CSS.supports && CSS.supports('offset-path','path("M 0 0 L 10 10")'));
-function renderConnector(c){
-  const pts = getConnectorPoints(c);
+function renderConnector(c, drawing, layer){
+  const pts = getConnectorPoints(c, drawing.shapes);
   const g = svgEl('g',{id:'shp-'+c.id, 'data-id':c.id});
   const d = 'M' + pts.map(p=>`${p.x} ${p.y}`).join(' L');
   const attrs = {d, fill:'none', stroke:c.stroke, 'stroke-width':c.strokeWidth};
-  if (c.dash && (!c.flow || c.flow==='off')) attrs['stroke-dasharray'] = c.dash;
+  if (c.dash) attrs['stroke-dasharray'] = c.dash;
   const path = svgEl('path', attrs);
   // 命中热区(更粗)
   const hit = svgEl('path',{d, fill:'none', stroke:'transparent', 'stroke-width':Math.max(10, c.strokeWidth+9), style:'pointer-events:stroke'});
@@ -8344,7 +8337,15 @@ function renderConnector(c){
     if (as) g.appendChild(svgEl('polygon',{points:as, fill:c.stroke, stroke:'none'}));
     if (ae) g.appendChild(svgEl('polygon',{points:ae, fill:c.stroke, stroke:'none'}));
   }
-  if (c.text){
+  const label = topologyRoute(c, drawing.shapes)?.label;
+  if (c.text && label && label.text === c.text){
+    g.appendChild(svgEl('rect',{x:label.x, y:label.y, width:label.w, height:label.h, rx:4,
+      fill:'#fff', stroke:'#dce3ed', 'pointer-events':'none'}));
+    const t = svgEl('text',{x:label.x+label.w/2, y:label.y+label.h/2+4, 'text-anchor':'middle',
+      'font-size':12, 'font-family':'Microsoft YaHei, sans-serif', fill:c.stroke, 'pointer-events':'none'});
+    t.textContent = c.text;
+    g.appendChild(t);
+  } else if (c.text){
     // v0.85: 标签放在折线路径总长中点，避免折线标签落在路径外
     const mid = pathMidPoint(pts);
     const lines = String(c.text).split('\n');
@@ -8356,17 +8357,25 @@ function renderConnector(c){
     t.innerHTML = tspans;
     g.appendChild(t);
   }
-  shapesLayer.appendChild(g);
-  // v0.99.2: 流动动画(四档: off/fwd/rev/bi) — 虚线 CSS stroke-dashoffset + 数据包 offset-path, 不用 SMIL
-  if (c.flow && c.flow!=='off'){
+  layer.appendChild(g);
+  if (['fwd','rev','bi'].includes(c.flow)){
     g.setAttribute('data-flow', c.flow);
-    path.setAttribute('class','flow-base');   // 基础线保持实线, 虚线流动由 overlay 承担
+    path.setAttribute('class','flow-base');
+    path.setAttribute('opacity', c.dash ? 0 : .28);
+    const dash = c.dash || '9 6';
+    const steps = dash.trim().split(/[\s,]+/).map(Number);
+    // An odd-length SVG dash pattern repeats twice before returning to its initial phase.
+    const cycle = steps.reduce((sum, step) => sum+step, 0)*(steps.length%2 ? 2 : 1) || 15;
+    g.style.setProperty('--flow-cycle',`${cycle}px`);
+    g.style.setProperty('--flow-duration',`${cycle/15*1.4}s`);
     let len=0; for (let i=0;i<pts.length-1;i++) len+=Math.hypot(pts[i+1].x-pts[i].x, pts[i+1].y-pts[i].y);
     const dur=Math.min(2.2, Math.max(0.9, len/140));   // 按路径长度折算时长, 短线快/长线慢
     const delay=-(((flowSeq++)%3)*0.35+0.05);           // 负延迟错峰起步, 避免全场同步
     const ow=Math.max(1.2, c.strokeWidth);
-    g.appendChild(svgEl('path',{d, fill:'none', stroke:c.stroke, 'stroke-width':ow, class:'flow-'+(c.flow==='bi'?'bi-a':c.flow), style:'pointer-events:none'}));
-    if (c.flow==='bi') g.appendChild(svgEl('path',{d, fill:'none', stroke:c.stroke, 'stroke-width':ow, class:'flow-bi-b', style:'pointer-events:none'}));
+    const addFlow = mode => g.insertBefore(svgEl('path',{d, fill:'none', stroke:c.stroke, 'stroke-width':ow,
+      'stroke-dasharray':dash, class:'flow-'+mode, 'pointer-events':'none'}), path.nextSibling);
+    if (c.flow==='bi') addFlow('bi-b');
+    addFlow(c.flow==='bi'?'bi-a':c.flow);
     if (FLOW_PATH_OK){
       const mkPkt = dir => g.appendChild(svgEl('circle',{r:3, class:'flow-packet p-'+dir,
         style:"--pdur:"+dur.toFixed(2)+"s;--pdel:"+delay.toFixed(2)+"s;offset-path:path('"+d+"')"}));
@@ -8381,6 +8390,11 @@ const HANDLES = []; // 每次重绘重建
 function renderOverlay(){
   overlay.innerHTML='';
   HANDLES.length=0;
+  const zone=selectedTopologyZone();
+  if (!state.demo && state.tool==='select'){
+    for (const selected of selectedTopologyZones()) renderTopologyZoneHandles(selected,selected===zone);
+  }
+  if (zone) return;
   const selGid=selectedGroup();
   if (selGid){
     // v0.9: 组选中 — 组包围盒 + 缩放/旋转手柄
@@ -8441,7 +8455,7 @@ function renderOverlay(){
       'stroke-width':1.4, 'stroke-dasharray':'4 3', style:'pointer-events:none', 'vector-effect':'non-scaling-stroke'});
     overlay.appendChild(selUnder);
     overlay.appendChild(selRect);
-    const single = state.sel.size===1 && isShape(id);
+    const single = state.sel.size===1 && !state.zoneSel.size && isShape(id);
     if (!single) continue;
     // 旋转图形禁用角点 resize(未旋转 bbox 与视觉错位, 缩放行为不符合预期), 仅保留旋转手柄
     if (!s.rot){
@@ -8482,12 +8496,16 @@ function hitShapeAt(x,y){
   }
   return null;
 }
+function rectContains(b,x,y){
+  const lx=x-b.x, ly=y-b.y;
+  return lx>=0 && lx<=b.w && ly>=0 && ly<=b.h;
+}
 function shapeContains(s, x, y){
   const p = localPoint(s,x,y), lx=p.x-s.x, ly=p.y-s.y;
   switch(s.kind){
     case 'ellipse': { const nx=(lx-s.w/2)/(s.w/2), ny=(ly-s.h/2)/(s.h/2); return nx*nx+ny*ny<=1; }
     case 'diamond': { const nx=lx/s.w, ny=ly/s.h; return Math.abs(nx-0.5)+Math.abs(ny-0.5)<=0.5; }
-    default: return lx>=0 && lx<=s.w && ly>=0 && ly<=s.h;
+    default: return rectContains(s,p.x,p.y);
   }
 }
 function distToSeg(px,py,ax,ay,bx,by){
@@ -8509,7 +8527,8 @@ function hitTest(x,y){
 function handleAt(x,y){
   for (let i=HANDLES.length-1;i>=0;i--){
     const h=HANDLES[i];
-    if (Math.abs(x-h.x)<5 && Math.abs(y-h.y)<5) return h;
+    const hit=h.hitSize || 5;
+    if (Math.abs(x-h.x)<hit && Math.abs(y-h.y)<hit) return h;
   }
   return null;
 }
@@ -8545,9 +8564,65 @@ function drawGuides(guides){
 }
 
 /* ================= 选区操作 ================= */
-function selectOnly(id){ state.sel.clear(); if (id) state.sel.add(id); state.primaryId=id||null; }
+function selectOnly(id){ state.zoneSel.clear(); state.sel.clear(); if (id) state.sel.add(id); state.primaryId=id||null; }
+function marqueeShapeBox(s){
+  if (!s.rot) return s;
+  const angle=s.rot*Math.PI/180, cos=Math.abs(Math.cos(angle)), sin=Math.abs(Math.sin(angle));
+  const a=s.w/2, b=s.h/2;
+  const extent=s.kind==='ellipse' ? Math.hypot : s.kind==='diamond' ? Math.max : (u,v)=>u+v;
+  const hw=extent(a*cos,b*sin), hh=extent(a*sin,b*cos);
+  return {x:s.x+a-hw,y:s.y+b-hh,w:2*hw,h:2*hh};
+}
+function marqueeHits(box){
+  const {x,y,w,h,crossing}=box, zones=[], candidates=new Map(), matched=new Set();
+  if (w<=0 || h<=0) return {zones,items:[]};
+  const right=x+w, bottom=y+h;
+  const matchesBox=crossing
+    ? b=>b.x<=right && b.x+b.w>=x && b.y<=bottom && b.y+b.h>=y
+    : b=>b.x>=x && b.x+b.w<=right && b.y>=y && b.y+b.h<=bottom;
+  for (const zone of topologyZones(model)){
+    if (matchesBox(zone.box)) zones.push(zone);
+  }
+  for (const id of model.order){
+    const s=getShape(id);
+    if (!s) continue;
+    if (s.type==='connector'){
+      const points=getConnectorPoints(s);
+      const hit=crossing
+        ? points.some((p,i)=>i>0 && TopologyLayout.hitsBox(points[i-1],p,box,(s.strokeWidth||1)/2))
+        : points.every(p=>rectContains(box,p.x,p.y));
+      candidates.set(id,{id,points});
+      if (hit) matched.add(id);
+    } else {
+      const b=marqueeShapeBox(s);
+      candidates.set(id,{id,box:b});
+      if (matchesBox(b)) matched.add(id);
+    }
+  }
+  // A native group is one selection target, unlike a zone and its independent members.
+  for (const {memberIds} of Object.values(model.groups)){
+    const members=memberIds.filter(id=>candidates.has(id));
+    const hit=crossing ? members.some(id=>matched.has(id)) : members.every(id=>matched.has(id));
+    for (const id of members){
+      if (hit) matched.add(id);
+      else matched.delete(id);
+    }
+  }
+  return {zones,items:[...candidates.values()].filter(({id})=>matched.has(id))};
+}
+function marqueeBox(p,m){
+  return {x:Math.min(p.x0,m.x),y:Math.min(p.y0,m.y),w:Math.abs(m.x-p.x0),h:Math.abs(m.y-p.y0),crossing:m.x<p.x0};
+}
+function selectAllItems(){
+  selectOnly(null);
+  state.sel=new Set(model.order);
+  state.zoneSel=new Set(Object.keys(model.zones));
+  expandSelection(); render(); syncProps();
+}
 function deleteSelection(){
-  if (!state.sel.size) return;
+  if (!state.sel.size && !state.zoneSel.size) return;
+  removeTopologyZones(selectedTopologyZones());
+  setTopologyZoneMembership(selShapes(),null);
   for (const id of state.sel){
     // 删除粘连到被删图形的连线
     for (const cid of model.order.filter(i=>isConn(i))){
@@ -8565,6 +8640,7 @@ function deleteSelection(){
 }
 /* ================= 组合 / 取消组合 (v0.9) ================= */
 function groupSelection(){
+  if (state.zoneSel.size) return;
   const ids=[...state.sel].filter(id=>model.shapes[id]);
   if (ids.length<2){ showToast('组合至少需要 2 个元素', 'warn'); return; }
   // 嵌套保护: 选中成员里已属于某个组则提示先取消组合
@@ -8623,8 +8699,20 @@ function translateGroup(gid, dx, dy){
   }
 }
 function copySelection(){
-  if (!state.sel.size) return;
-  state.clipboard = [...state.sel].map(id=>{
+  const ids=new Set(state.sel);
+  if (!state.zoneSel.size && !ids.size) return;
+  if (state.zoneSel.size){
+    for (const z of selectedTopologyZones()) for (const s of topologyZoneMembers(model,z.id)) ids.add(s.id);
+    for (const id of model.order){
+      const c=model.shapes[id];
+      if (c?.type==='connector' && ids.has(c.start.shapeId) && ids.has(c.end.shapeId)) ids.add(id);
+    }
+  }
+  state.clipboardZoneIds = [...state.zoneSel];
+  state.clipboardShapeIds = [...state.sel];
+  state.clipboardZones = [...topologyZones(model)].filter(z=>state.zoneSel.has(z.id) ||
+    (topologyZoneMembers(model,z.id).length && topologyZoneMembers(model,z.id).every(s=>ids.has(s.id)))).map(deepClone);
+  state.clipboard = [...ids].map(id=>{
     const s=getShape(id);
     return s ? {id, data:deepClone(s)} : null;
   }).filter(Boolean);
@@ -8637,29 +8725,46 @@ function copySelection(){
       state.clipboardGroups.push({memberIds:[...g.memberIds], lockRatio:g.lockRatio, origRatio:g.origRatio});
     }
   }
-  showToast(`已复制 ${state.clipboard.length} 个元素`, 'info');
+  showToast(state.zoneSel.size && !state.sel.size ? '已复制分区' : `已复制 ${state.clipboard.length} 个元素`, 'info');
 }
 function pasteClipboard(atPt){
-  if (!state.clipboard || !state.clipboard.length) return;
+  if (!state.clipboard?.length && !state.clipboardZones?.length) return;
   // 计算本次粘贴偏移: 默认 +24; 指定 atPt 时首个图形中心对齐到该点
   let ox=24, oy=24;
   if (atPt){
     let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
     state.clipboard.forEach(c=>{ const d=c.data; if (d.type!=='connector'){ minX=Math.min(minX,d.x); minY=Math.min(minY,d.y); maxX=Math.max(maxX,d.x+d.w); maxY=Math.max(maxY,d.y+d.h); } });
+    for (const {box:b} of state.clipboardZones || []){
+      minX=Math.min(minX,b.x); minY=Math.min(minY,b.y); maxX=Math.max(maxX,b.x+b.w); maxY=Math.max(maxY,b.y+b.h);
+    }
     if (isFinite(minX)){ ox = Math.round(atPt.x - (minX+maxX)/2); oy = Math.round(atPt.y - (minY+maxY)/2); }
   }
   const idMap={}, ids=[];
+  const zoneCopies = new Map();
+  for (const saved of state.clipboardZones || []){
+    const zone=deepClone(saved);
+    zone.id=newTopologyZoneId();
+    zone.box.x+=ox; zone.box.y+=oy;
+    model.zones[zone.id]=zone;
+    zoneCopies.set(saved.id,zone.id);
+  }
   state.clipboard.forEach(c=>{
     const s=deepClone(c.data); s.id=newId(); s.x+=ox; s.y+=oy;
     if (s.type==='connector'){ s.start=deepClone(s.start); s.end=deepClone(s.end); }
+    if (zoneCopies.has(s.zoneId)) s.zoneId=zoneCopies.get(s.zoneId);
+    else delete s.zoneId;
     idMap[c.id]=s.id;
     model.shapes[s.id]=s; ids.push(s.id);
   });
   state.clipboard.forEach(c=>{
     if (c.data.type==='connector'){
       const s=model.shapes[idMap[c.id]];
-      if (c.data.start.shapeId && idMap[c.data.start.shapeId]) s.start={shapeId:idMap[c.data.start.shapeId], port:c.data.start.port};
-      if (c.data.end.shapeId && idMap[c.data.end.shapeId]) s.end={shapeId:idMap[c.data.end.shapeId], port:c.data.end.port};
+      if (c.data.start.shapeId && idMap[c.data.start.shapeId]) s.start={...s.start, shapeId:idMap[c.data.start.shapeId]};
+      if (c.data.end.shapeId && idMap[c.data.end.shapeId]) s.end={...s.end, shapeId:idMap[c.data.end.shapeId]};
+      const route = s.topologyRoute;
+      if (route && idMap[c.data.start.shapeId] && idMap[c.data.end.shapeId]) {
+        translateTopologyRoute(route,ox,oy);
+      } else if (route) delete s.topologyRoute;
     }
   });
   // v0.9: 重建剪贴板中的组
@@ -8672,9 +8777,12 @@ function pasteClipboard(atPt){
     }
   });
   ids.forEach(id=>model.order.push(id));
-  state.sel.clear(); ids.forEach(id=>state.sel.add(id)); state.primaryId=ids[ids.length-1]||null;
+  selectOnly(null);
+  for (const id of state.clipboardZoneIds || []) if (zoneCopies.has(id)) state.zoneSel.add(zoneCopies.get(id));
+  for (const id of state.clipboardShapeIds || []) if (idMap[id]) state.sel.add(idMap[id]);
+  state.primaryId=[...state.sel].at(-1)||null;
   commit(); render(); syncProps();
-  showToast(`已粘贴 ${ids.length} 个元素`, 'info');
+  showToast(state.zoneSel.size && !state.sel.size ? '已粘贴分区' : `已粘贴 ${ids.length} 个元素`, 'info');
 }
 function duplicateSelection(){ copySelection(); pasteClipboard(); }
 function alignShapes(mode){
@@ -8779,6 +8887,7 @@ svg.addEventListener('pointerdown', e=>{
   }
   // 放置模具 / 创建文本
   if (state.shapeToPlace){
+    if (state.shapeToPlace.kind==='zone') e.preventDefault();
     placeShapeFromTool(m); return;
   }
   if (state.tool==='text'){
@@ -8824,6 +8933,12 @@ svg.addEventListener('pointerdown', e=>{
   // 手柄命中
   const h = handleAt(m.x, m.y);
   if (h){
+    if (h.kind==='resizeZone'){
+      const zone=selectedTopologyZone();
+      pointer={mode:'resizeZone', zone, box:topologyZoneBox(model,zone), down:m,
+        originalBox:zone.box, originalFixed:zone.fixed, dir:h.dir};
+      return;
+    }
     if (h.kind==='resizeG' || h.kind==='rotateG'){
       // v0.9: 组手柄
       const gid=h.id, gb=groupBBox(gid), starts={};
@@ -8871,8 +8986,16 @@ svg.addEventListener('pointerdown', e=>{
   }
   // 形状命中
   const hit = hitTest(m.x, m.y);
+  const zone = hit ? null : hitTopologyZone(m);
+  const additive = e.shiftKey||e.ctrlKey||e.metaKey;
+  if (zone){
+    if (additive || !state.zoneSel.has(zone.id)) selectTopologyZone(zone.id,additive);
+    if (!additive) pointer={mode:'zoneClick', zone, down:m, dx:0, dy:0};
+    return;
+  }
   if (hit){
     const isMulti = state.sel.has(hit);
+    if (!additive && !isMulti) state.zoneSel.clear();
     const gSel = groupOf(hit);
     if (e.shiftKey || e.ctrlKey || e.metaKey){
       // v0.9: 修饰键选择按整组切换
@@ -8887,7 +9010,9 @@ svg.addEventListener('pointerdown', e=>{
     } else {
       state.primaryId = hit;
     }
-    if (gSel && !(e.shiftKey||e.ctrlKey||e.metaKey)){
+    if (!additive && state.zoneSel.size && isMulti && isShape(hit)){
+      pointer={mode:'dragMixed',down:m,dx:0,dy:0};
+    } else if (gSel && !additive){
       // v0.9: 组内点击 → 整体拖拽(成员图形 + 组内连线折点)
       pointer={mode:'dragShape', gid:gSel.id, ids:[...state.sel].filter(isShape), down:m, last:m, start:new Map(), guides:null};
       pointer.ids.forEach(i=>pointer.start.set(i,{x:getShape(i).x,y:getShape(i).y}));
@@ -8905,8 +9030,8 @@ svg.addEventListener('pointerdown', e=>{
   }
   // 空白: 框选
   if (!state.space){
-    if (!(e.shiftKey||e.ctrlKey||e.metaKey)) { state.sel.clear(); state.primaryId=null; }
-    pointer={mode:'marquee', x0:m.x, y0:m.y, last:m, additive:e.shiftKey||e.ctrlKey||e.metaKey};
+    if (!additive) selectOnly(null);
+    pointer={mode:'marquee', x0:m.x, y0:m.y, additive};
     render(); syncProps();
   }
 });
@@ -8953,6 +9078,21 @@ function hoverCursor(){
 function moveHandler(e, m){
   const p=pointer;
   switch(p.mode){
+    case 'zoneClick':
+    case 'dragMixed':
+    case 'resizeZone': {
+      const dx=m.x-p.down.x, dy=m.y-p.down.y;
+      if (!p.moved && Math.hypot(dx,dy)*state.zoom<3) return;
+      p.moved=true;
+      if (p.mode==='resizeZone') resizeTopologyZone(p.zone,p.box,p.dir,Math.round(dx),Math.round(dy));
+      else {
+        const x=Math.round(dx), y=Math.round(dy);
+        moveTopologyItems(model,selectedTopologyZones(),selShapes(),x-p.dx,y-p.dy);
+        p.dx=x; p.dy=y;
+      }
+      requestFrame(render);
+      return;
+    }
     case 'pan': {
       // v0.8 fix: 用原始 clientX/Y 增量计算平移。旧写法用 clientToModel 的模型坐标做增量，
       // 但该坐标含 state.pan 偏移，pan 每次更新后下一次位移会被抵消，导致画面顿挫/乱跳。
@@ -8962,20 +9102,20 @@ function moveHandler(e, m){
       updateView(); return;
     }
     case 'marquee': {
-      p.last=m;
-      const x0=p.x0,y0=p.y0, l=Math.min(x0,m.x), t=Math.min(y0,m.y), w=Math.abs(m.x-x0), h=Math.abs(m.y-y0);
-      overlay.querySelectorAll('.marquee').forEach(el=>el.remove());
-      const mr=svgEl('rect',{class:'marquee', x:l, y:t, width:w, height:h, fill:'rgba(91,108,240,.10)', stroke:'#5b6cf0','stroke-width':1, 'stroke-dasharray':'4 3', style:'pointer-events:none'});
-      overlay.appendChild(mr);
-      // 实时高亮
-      overlay.querySelectorAll('.marquee-hit').forEach(el=>el.remove());
-      for (const id of model.order){
-        const b=itemBBox(id);
-        if (b.w<0) continue;
-        if (b.x < l+w && b.x+b.w > l && b.y < t+h && b.y+b.h > t){
-          const hl=svgEl('rect',{class:'marquee-hit', x:b.x, y:b.y, width:b.w, height:b.h, fill:'rgba(91,108,240,.14)', stroke:'#5b6cf0','stroke-width':1, 'stroke-dasharray':'3 2', style:'pointer-events:none'});
-          overlay.appendChild(hl);
-        }
+      const box=marqueeBox(p,m);
+      p.moved ||= Math.hypot(box.w,box.h)*state.zoom>=3;
+      overlay.querySelectorAll('.marquee,.marquee-hit').forEach(el=>el.remove());
+      const outline={stroke:'#2563eb','stroke-width':1,
+        'vector-effect':'non-scaling-stroke','pointer-events':'none'};
+      const fill='rgba(37,99,235,.12)';
+      const paint=(b,cls,dash)=>overlay.appendChild(svgEl('rect',{...outline,class:cls,x:b.x,y:b.y,width:b.w,height:b.h,
+        fill,'stroke-dasharray':dash}));
+      paint(box,'marquee',box.crossing?'5 4':'none');
+      const {zones,items}=marqueeHits(box);
+      for (const {box:b,points} of [...zones,...items]){
+        if (points) overlay.appendChild(svgEl('polyline',{...outline,class:'marquee-hit',fill:'none',
+          'stroke-width':3,points:points.map(p=>`${p.x},${p.y}`).join(' ')}));
+        else paint(b,'marquee-hit','3 2');
       }
       return;
     }
@@ -9122,6 +9262,10 @@ function moveHandler(e, m){
       p.moved=true;
       const dx=m.x-p.last.x, dy=m.y-p.last.y;
       const c=getShape(p.id);
+      if (c.kind==='line'){
+        for (const end of [c.start,c.end]) if (!end.shapeId) { end.x+=dx; end.y+=dy; }
+        p.last=m; requestFrame(()=>render()); return;
+      }
       if (!c.custom){
         // 首次拖动: 生成自定义折点
         const pts=getConnectorPoints(c);
@@ -9154,9 +9298,8 @@ function moveHandler(e, m){
 function endpointFromMouse(m, targetId){
   if (targetId){
     // 选择最近端口
-    const ports=['N','E','S','W','NW','NE','SW','SE'];
     let best=null, bd=1e9;
-    for (const pt of ports){
+    for (const pt of TopologyLayout.ports){
       const pp=portPos(targetId,pt);
       const d=Math.hypot(pp.x-m.x, pp.y-m.y);
       if (d<bd){bd=d; best=pt;}
@@ -9170,21 +9313,32 @@ svg.addEventListener('pointerup', e=>{
   const p=pointer; if (!p) return;
   flushFrame();   // v0.6: 先同步应用最后一帧待渲染状态, 再执行提交
   const m=clientToModel(e.clientX,e.clientY);
+  if (p.mode==='zoneClick' || p.mode==='resizeZone'){
+    const key=`zone:${p.zone.id}`;
+    const now=performance.now();
+    const clicked=p.mode==='zoneClick' && !p.moved;
+    if (p.moved) { commit(); render(); syncProps(); }
+    if (clicked && selectedTopologyZone() && lastUpId===key && now-lastUpTime<450 &&
+        Math.hypot(m.x-lastUpPos.x,m.y-lastUpPos.y)*state.zoom<8){
+      lastUpId=null;
+      beginTopologyZoneRename();
+    } else {
+      lastUpId=clicked ? key : null;
+      lastUpTime=now; lastUpPos=m;
+    }
+    pointer=null;
+    return;
+  }
   switch(p.mode){
     case 'marquee': {
       overlay.querySelectorAll('.marquee,.marquee-hit').forEach(el=>el.remove());
-      const l=Math.min(p.x0,m.x), t=Math.min(p.y0,m.y), w=Math.abs(m.x-p.x0), h=Math.abs(m.y-p.y0);
-      if (!p.additive) state.sel.clear();
-      for (const id of model.order){
-        const b=itemBBox(id);
-        if (b.w<0) continue;
-        if (b.x < l+w && b.x+b.w > l && b.y < t+h && b.y+b.h > t){
-          state.sel.add(id);
-        }
-      }
-      expandSelection();   // v0.9: 框选命中成员时自动扩展到整组
-      render(); syncProps(); commit(); break;
+      if (!p.additive) selectOnly(null);
+      const {zones,items}=marqueeHits(marqueeBox(p,m));
+      for (const {id} of zones) state.zoneSel.add(id);
+      for (const {id} of items) state.sel.add(id);
+      render(); syncProps(); break;
     }
+    case 'dragMixed':
     case 'dragShape':
       if (p.moved){ commit(); }
       break;
@@ -9226,12 +9380,12 @@ svg.addEventListener('pointerup', e=>{
   // 故自行判定 — 450ms 内两次松开、位置相近(<6px)、命中同一图形 => 进入文本编辑
   const now = performance.now();
   const hitUp = hitTest(m.x, m.y);
-  if (!state.demo && hitUp && now - lastUpTime < 450 && lastUpId === hitUp &&
+  if (!p.moved && !state.demo && hitUp && now - lastUpTime < 450 && lastUpId === hitUp &&
       lastUpPos && Math.hypot(m.x-lastUpPos.x, m.y-lastUpPos.y) < 6){
     lastUpTime = 0; lastUpId = null; lastUpPos = null;   // 消费本次双击
     if (isShape(hitUp)){ selectOnly(hitUp); render(); syncProps(); beginTextEdit(hitUp); }
   } else {
-    lastUpTime = now; lastUpPos = {x:m.x, y:m.y}; lastUpId = hitUp;
+    lastUpTime = now; lastUpPos = {x:m.x, y:m.y}; lastUpId = p.moved ? null : hitUp;
   }
   // v0.99.3: 演示模式 — 单击节点弹详情卡 / 空白或连线关闭
   if (state.demo && p){
@@ -9249,7 +9403,21 @@ svg.addEventListener('pointerup', e=>{
   hoverCursor();
 });
 let lastUpTime = 0, lastUpPos = null, lastUpId = null;
-svg.addEventListener('pointercancel', ()=>{ pointer=null; clearDragLabel(); });
+svg.addEventListener('pointercancel', ()=>{
+  if (pointer?.mode==='marquee'){
+    overlay.querySelectorAll('.marquee,.marquee-hit').forEach(el=>el.remove());
+  } else if (pointer?.moved && ['zoneClick','dragMixed'].includes(pointer.mode)){
+    moveTopologyItems(model,selectedTopologyZones(),selShapes(),-pointer.dx,-pointer.dy);
+    requestFrame(render);
+  } else if (pointer?.moved && pointer.mode==='resizeZone'){
+    const { zone, originalBox, originalFixed }=pointer;
+    zone.box=originalBox;
+    if (originalFixed===undefined) delete zone.fixed;
+    else zone.fixed=originalFixed;
+    requestFrame(render);
+  }
+  pointer=null; clearDragLabel();
+});
 
 // 禁止中键自动滚动
 svg.addEventListener('mousedown', e=>{ if (e.button===1) e.preventDefault(); });
@@ -9282,11 +9450,12 @@ function setTool(t){
     t==='text' ? '文本工具 · 点击画布创建文本' :
     t==='conn' ? '连接线工具 · 点击图形或空白处创建端点' :
     t==='place' ? '点击画布放置图形, 按 Esc 取消' : '';
-  renderOverlay();
+  render();
 }
 function placeShapeFromTool(m, itemOverride){
   const sp = itemOverride || state.shapeToPlace;
   if (!sp) return;
+  if (sp.kind==='zone'){ newTopologyZone(m); return; }
   const s = createShape(sp.kind, m.x, m.y);
   s.pop = true;   // v0.8: 放置落定动效（一次性标记，updateView 消费后清除）
   if (sp.kind==='image'){
@@ -9394,8 +9563,11 @@ function showCtx(e){
   const m=clientToModel(e.clientX,e.clientY);
   ctxPoint=m;
   const hit=hitTest(m.x,m.y);
+  const zoneId=hit ? null : hitTopologyZone(m)?.id;
+  if (zoneId && !state.zoneSel.has(zoneId)) selectTopologyZone(zoneId);
+  else if (!zoneId && state.zoneSel.size && !state.sel.has(hit)){ selectOnly(null); render(); syncProps(); }
   let items=[];
-  if (hit && !state.sel.has(hit)){
+  if (hit && !zoneId && !state.sel.has(hit)){
     // v0.9: 右键命中组内成员时选中整组
     const g=groupOf(hit);
     if (g){ state.sel=new Set(g.memberIds.filter(id=>model.shapes[id])); }
@@ -9404,28 +9576,34 @@ function showCtx(e){
     render(); syncProps();
   }
   const has=state.sel.size>0;
-  items.push({t:'复制', act:'copy'});
-  items.push({t:'粘贴', act:'paste', k:'Ctrl+V'});
-  if (state.clipboard && state.clipboard.length) items.push({t:'在此粘贴', act:'pasteHere'});
-  items.push({t:'复制一份', act:'dup', k:'Ctrl+D'});
-  items.push({sep:1});
-  items.push({t:'删除', act:'del', k:'Del', danger:true});
-  items.push({sep:1});
-  if (has && state.sel.size>=2 && !selectedGroup()) items.push({t:'组合', act:'group', k:'Ctrl+G'});
-  if (selectedGroup()) items.push({t:'取消组合', act:'ungroup', k:'Ctrl+Shift+G'});
-  items.push({t:'置于顶层', act:'front'});
-  items.push({t:'置于底层', act:'back'});
-  if (hit && isShape(hit)){
+  if (selectedTopologyZone()){
+    items.push({t:'重命名分区', act:'zoneRename'}, {t:'复制分区',act:'copy'},
+      {t:'复制一份',act:'dup',k:'Ctrl+D'}, {sep:1}, {t:'删除分区框',act:'del',k:'Del',danger:true});
+  } else {
+    items.push({t:'复制', act:'copy'});
+    items.push({t:'粘贴', act:'paste', k:'Ctrl+V'});
+    if (state.clipboard?.length || state.clipboardZones?.length) items.push({t:'在此粘贴', act:'pasteHere'});
+    items.push({t:'新建分区',act:'zoneNew'});
+    items.push({t:'复制一份', act:'dup', k:'Ctrl+D'});
     items.push({sep:1});
-    items.push({t:'编辑文本', act:'text'});
-  }
-  if (has && state.sel.size===1){
+    items.push({t:'删除', act:'del', k:'Del', danger:true});
     items.push({sep:1});
-    items.push({t:'水平翻转', act:'flipH'});
-    items.push({t:'垂直翻转', act:'flipV'});
+    if (has && !state.zoneSel.size && state.sel.size>=2 && !selectedGroup()) items.push({t:'组合', act:'group', k:'Ctrl+G'});
+    if (selectedGroup()) items.push({t:'取消组合', act:'ungroup', k:'Ctrl+Shift+G'});
+    items.push({t:'置于顶层', act:'front'});
+    items.push({t:'置于底层', act:'back'});
+    if (hit && isShape(hit)){
+      items.push({sep:1});
+      items.push({t:'编辑文本', act:'text'});
+    }
+    if (has && state.sel.size===1){
+      items.push({sep:1});
+      items.push({t:'水平翻转', act:'flipH'});
+      items.push({t:'垂直翻转', act:'flipV'});
+    }
+    items.push({sep:1});
+    items.push({t:'全选', act:'selectAll', k:'Ctrl+A'});
   }
-  items.push({sep:1});
-  items.push({t:'全选', act:'selectAll', k:'Ctrl+A'});
   menu.innerHTML='';
   items.forEach(it=>{
     if (it.sep){ const d=document.createElement('div'); d.className='sep'; menu.appendChild(d); return; }
@@ -9447,6 +9625,8 @@ function ctxAct(act){
     case 'pasteHere': pasteClipboard(ctxPoint); break;
     case 'dup': duplicateSelection(); break;
     case 'del': deleteSelection(); break;
+    case 'zoneRename': beginTopologyZoneRename(); break;
+    case 'zoneNew': newTopologyZone(); break;
     case 'group': groupSelection(); break;
     case 'ungroup': ungroupSelection(); break;
     case 'front': zMove([...state.sel], true); break;
@@ -9454,7 +9634,7 @@ function ctxAct(act){
     case 'text': { const id=state.primaryId||[...state.sel][0]; if(id) beginTextEdit(id); break; }
     case 'flipH': selShapes().forEach(s=>s.flipH=!s.flipH); commit(); render(); syncProps(); break;
     case 'flipV': selShapes().forEach(s=>s.flipV=!s.flipV); commit(); render(); syncProps(); break;
-    case 'selectAll': state.sel=new Set(model.order.slice()); expandSelection(); state.primaryId=null; render(); syncProps(); break;
+    case 'selectAll': selectAllItems(); break;
   }
 }
 document.addEventListener('contextmenu', e=>{ if(!state.demo && e.target.closest('#canvas')) showCtx(e); });
@@ -9553,8 +9733,8 @@ const BASIC_STENCILS = [
   {kind:'ellipse', name:'圆形', w:120,h:80},
   {kind:'diamond', name:'菱形', w:120,h:80},
   {kind:'text', name:'文本', w:120,h:30},
-  {kind:'conn-elbow', name:'连接线', isConn:true, kind:'elbow'},
-  {kind:'conn-line', name:'直线', isConn:true, kind:'line'},
+  {kind:'zone', name:'分区框'},
+  {kind:'line', name:'直线', isConn:true},
 ];
 const NET_STENCILS = [
   {kind:'server', name:'服务器'},
@@ -9571,12 +9751,10 @@ const NET_STENCILS = [
 ];
 function stencilThumb(item){
   if (item.isConn){
-    // V0.15: 连线缩略图用实际连接线默认色 #3a4657, 而非蓝色
-    if (item.kind==='line'){
-      // 直线缩略图: 单一直线段 + 箭头, 与折线图标区分
-      return `<svg viewBox="0 0 60 40" width="44" height="36"><path d="M8 20 H46" fill="none" stroke="#3a4657" stroke-width="2.2" stroke-linecap="round"/><polygon points="54,20 46,16 46,24" fill="#3a4657"/></svg>`;
-    }
-    return `<svg viewBox="0 0 60 40" width="44" height="36"><path d="M6 32 H30 L42 8 H54" fill="none" stroke="#3a4657" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><polygon points="56,4 59,11 53,11" fill="#3a4657"/></svg>`;
+    return `<svg viewBox="0 0 60 40" width="44" height="36"><path d="M8 20 H46" fill="none" stroke="#3a4657" stroke-width="2.2" stroke-linecap="round"/><polygon points="54,20 46,16 46,24" fill="#3a4657"/></svg>`;
+  }
+  if (item.kind==='zone'){
+    return `<svg viewBox="0 0 60 40" width="44" height="36" aria-hidden="true"><rect x="5" y="5" width="50" height="30" rx="4" fill="#2456a6" fill-opacity=".055" stroke="#2456a6" stroke-width="1.4"/><path d="M12 12h15" stroke="#2456a6" stroke-width="2" stroke-linecap="round"/></svg>`;
   }
   if (item.kind==='text'){
     // V0.15: 文本缩略图文字色用实际 ink-900, 边框用柔和的 line 色
@@ -9847,12 +10025,20 @@ document.addEventListener('paste', e=>{
 
 /* ================= 属性面板 ================= */
 function syncProps(){
-  const count=state.sel.size;
+  const zone=selectedTopologyZone();
+  if (zone){
+    $('#rightCount').textContent='1 项';
+    $('#propEmpty').style.display='none';
+    topologyZonePropertyPanel(zone);
+    return;
+  }
+  const count=state.sel.size+state.zoneSel.size;
   $('#rightCount').textContent=count?`${count} 项`:'';
   const hasShape=selShapes().length>0, hasConn=selConns().length>0;
   if (!count){ $('#propEmpty').style.display='block'; $('#propContent').innerHTML=''; return; }
   $('#propEmpty').style.display='none';
-  buildPropContent(hasShape, hasConn);
+  if (hasShape || hasConn) buildPropContent(hasShape, hasConn);
+  else $('#propContent').innerHTML=`<div class="prop-sec"><h4>${state.zoneSel.size} 个分区</h4></div>`;
 }
 function pInput(label, prop, value, type, min, max, step){
   return `<div class="pfield"><label>${label}</label><input type="${type||'text'}" data-prop="${prop}" value="${escHtml(value==null?'':value)}"${min!=null?` min="${min}"`:''}${max!=null?` max="${max}"`:''}${step!=null?` step="${step}"`:''}></div>`;
@@ -10007,6 +10193,7 @@ function buildPropContent(hasShape, hasConn){
       ${pInput('宽度','gw',Math.round(bb.w),'number')}${pInput('高度','gh',Math.round(bb.h),'number')}
       <div class="pfield full"><label class="ck"><input type="checkbox" data-prop="groupLock" ${g.lockRatio?'checked':''}> 锁定横纵比</label></div>
     </div></div>
+    ${topologyZoneMembershipField(selShapes())}
     <div class="prop-sec"><h4>操作</h4><div class="prop-grid"><button type="button" class="btn" id="btnUngroupProp" style="grid-column:1/-1;">取消组合</button></div></div>`;
     box.querySelectorAll('[data-prop="groupLock"]').forEach(el=>{
       el.addEventListener('change', ()=>{
@@ -10034,11 +10221,12 @@ function buildPropContent(hasShape, hasConn){
     });
     const up=document.getElementById('btnUngroupProp');
     if (up) up.addEventListener('click', ()=>{ ungroupSelection(); });
+    bindTopologyZoneMembership();
     return;
   }
   const selShape=selShapes()[0];
   const selConn=selConns()[0];
-  let html='';
+  let html=topologyZoneMembershipField(selShapes());
   if (hasShape && selShape){
     const s=selShape;
     if (!Array.isArray(s.fields)) s.fields=[];   // v0.99.3: 旧文档兼容
@@ -10120,6 +10308,7 @@ function buildPropContent(hasShape, hasConn){
     </div></div>`;
   }
   box.innerHTML=html;
+  bindTopologyZoneMembership();
   // 绑定事件
   box.querySelectorAll('[data-prop]').forEach(el=>{
     const prop=el.dataset.prop;
@@ -10249,7 +10438,7 @@ function syncToolbar(){
   $('#tgRuler').classList.toggle('toggle-on', state.showRuler);
 }
 function syncStatus(){
-  const s=state.sel.size;
+  const s=state.sel.size+state.zoneSel.size;
   $('#statusSel').textContent=`选中 ${s}`;
   // U6: 对齐按钮需≥2图形, 分布按钮需≥3图形, 按选区数量动态禁用
   const shapeCount = selShapes().length;
@@ -10367,6 +10556,7 @@ $('#btnCut').onclick=()=>{ copySelection(); deleteSelection(); };
 $('#btnCopy').onclick=copySelection;
 $('#btnPaste').onclick=pasteClipboard;
 $('#btnDelete').onclick=deleteSelection;
+$('#btnNewZone').onclick=()=>newTopologyZone();
 $('#toolSelect').onclick=()=>setTool('select');
 $('#toolText').onclick=()=>setTool('text');
 $('#connTool').addEventListener('change', ()=>{ setTool('conn'); });
@@ -10388,8 +10578,9 @@ $('#gridSel').onchange=e=>{ state.grid=parseInt(e.target.value); updateView(); }
 /* 文件菜单 */
 function newDoc(){
   if (state.dirty && !confirm('当前文档有未保存的修改, 确定新建吗?')) return;
-  model.shapes={}; model.order=[]; state.sel.clear(); state.primaryId=null; state.idc=0;
+  model.shapes={}; model.order=[]; selectOnly(null); state.idc=0;
   model.groups={};
+  loadTopologyZones(model);
   model.imagePool={};
   state.history=[]; state.hIndex=-1; state.dirty=false;
   state.docName=null;
@@ -10397,7 +10588,7 @@ function newDoc(){
   showToast('已新建空白文档', 'info');
 }
 function saveDoc(){
-  const data={app:'visioweb', version:2, saved:new Date().toISOString(), shapes:model.shapes, order:model.order, groups:model.groups, imagePool:model.imagePool};
+  const data={app:'visioweb', version:2, saved:new Date().toISOString(), ...model};
   const blob=new Blob([JSON.stringify(data)], {type:'application/json'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
@@ -10422,6 +10613,7 @@ function openDoc(){
         if (state.dirty && !confirm('当前文档有未保存的修改, 确定打开吗?')) return;
         model.shapes=data.shapes; model.order=data.order||Object.keys(data.shapes);
         model.groups=data.groups || {};
+        loadTopologyZones(model,data.zones);
         model.imagePool=data.imagePool || {};
         imagePoolMigrate();
         cleanupGroups();
@@ -10429,7 +10621,7 @@ function openDoc(){
         // v0.99.3+: 旧格式文件(version<2)舍弃全部旧尺寸网络设备(含关联连线)
         if ((data.version||0) < 2) discardLegacyNetDevices();
         state.idc=0; for (const id of Object.keys(model.shapes)){ const n=parseInt(id.replace(/\D/g,''))||0; if(n>state.idc) state.idc=n; }
-        state.sel.clear(); state.primaryId=null; state.dirty=false;
+        selectOnly(null); state.dirty=false;
         state.docName=f.name;
         commit(); fitContent(); syncProps();
         state.dirty=false; syncDocTitle();
@@ -10440,10 +10632,10 @@ function openDoc(){
   };
   inp.click();
 }
-/* v0.99.2: 导出时流动动画静态化 — 移除动画覆盖层/数据包, 基础线转为静态虚线(与 PNG/SVG 静态渲染一致) */
+/* Export the original line style without its animated overlays. */
 function staticizeFlow(clone){
   clone.querySelectorAll('.flow-fwd,.flow-rev,.flow-bi-a,.flow-bi-b,.flow-packet').forEach(el=>el.remove());
-  clone.querySelectorAll('[data-flow] .flow-base').forEach(el=>{ if(!el.getAttribute('stroke-dasharray')) el.setAttribute('stroke-dasharray','9 6'); });
+  clone.querySelectorAll('[data-flow] .flow-base').forEach(el=>el.removeAttribute('opacity'));
 }
 function exportPng(){
   const bbox=contentBBox();
@@ -10676,7 +10868,7 @@ function toggleDemo(){
   const bar=$('#demoBar'); if (bar) bar.classList.toggle('show', state.demo);
   if (state.demo){
     // 专注模式: 清空选区与未完成手势(去掉手柄/选中框/放置/连线中状态), 隐藏网格
-    state.sel.clear(); state.primaryId=null;
+    selectOnly(null);
     state.shapeToPlace=null; state.pending=null; state.inConn=false;
     setTool('select');
     gridLayer.style.display='none';
@@ -11058,13 +11250,17 @@ function exportFragment(){
 
 function contentBBox(){
   let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity,found=false;
-  for (const id of model.order){
-    const b=itemBBox(id);
-    if (!b.w && !b.h) continue;
+  const add = b => {
+    if (!b || (!b.w && !b.h)) return;
     minX=Math.min(minX,b.x); minY=Math.min(minY,b.y);
     maxX=Math.max(maxX,b.x+b.w); maxY=Math.max(maxY,b.y+b.h);
     found=true;
+  };
+  for (const id of model.order){
+    add(itemBBox(id));
+    add(topologyRoute(model.shapes[id], model.shapes)?.label);
   }
+  for (const zone of topologyZones(model)) add(zone.box);
   if (!found) return {x:0,y:0,w:0,h:0};
   return {x:minX, y:minY, w:maxX-minX, h:maxY-minY};
 }
@@ -11132,7 +11328,7 @@ document.addEventListener('keydown', e=>{
     if (openMenus.length){ openMenus.forEach(d=>d.removeAttribute('open')); return; }
     if ($('#aiSettingsPanel').classList.contains('open')){ $('#aiSettingsPanel').classList.remove('open'); return; }
     if ($('#shortcutPanel').classList.contains('open')){ toggleShortcuts(false); return; }
-    state.shapeToPlace=null; cancelPendingConn(); setTool('select'); state.sel.clear(); render(); syncProps(); return;
+    state.shapeToPlace=null; cancelPendingConn(); setTool('select'); selectOnly(null); render(); syncProps(); return;
   }
   if (e.key==='?' && !mod){ e.preventDefault(); toggleShortcuts(); return; }
   if (e.key===' '&&!mod){ e.preventDefault(); state.space=true; hoverCursor(); return; }
@@ -11140,11 +11336,11 @@ document.addEventListener('keydown', e=>{
     const k=e.key.toLowerCase();
     if (k==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return; }
     if (k==='y'){ e.preventDefault(); redo(); return; }
-    if (k==='a'){ e.preventDefault(); state.sel=new Set(model.order.slice()); expandSelection(); state.primaryId=null; render(); syncProps(); return; }
+    if (k==='a'){ e.preventDefault(); selectAllItems(); return; }
     if (k==='g'){ e.preventDefault(); if (e.shiftKey) ungroupSelection(); else groupSelection(); return; }
     if (k==='c'){ e.preventDefault(); copySelection(); return; }
     if (k==='v'){ e.preventDefault(); pasteClipboard(); return; }
-    if (k==='x'){ e.preventDefault(); copySelection(); deleteSelection(); return; }
+    if (k==='x' && !selectedTopologyZone()){ e.preventDefault(); copySelection(); deleteSelection(); return; }
     if (k==='d'){ e.preventDefault(); duplicateSelection(); return; }
     if (k==='s' || k==='o' || k==='n'){
       e.preventDefault();
@@ -11162,14 +11358,15 @@ document.addEventListener('keydown', e=>{
   if (e.key==='l'){ setTool('conn'); return; }
   if (e.key==='p'){ e.preventDefault(); toggleDemo(); return; }   // v0.99.3: 演示模式
   if (e.key==='a'){ aiSwitchTab(true); return; }   // 呼出 AI 对话界面(与 Ctrl+A 全选不冲突)
-  if (e.key==='Delete'||e.key==='Backspace'){ if(state.sel.size){ e.preventDefault(); deleteSelection(); } return; }
+  if (e.key==='Delete'||e.key==='Backspace'){ if(state.sel.size || state.zoneSel.size){ e.preventDefault(); deleteSelection(); } return; }
   // 方向键微移
-  if (e.key.startsWith('Arrow') && state.sel.size){
+  if (e.key.startsWith('Arrow') && (state.sel.size || state.zoneSel.size)){
     e.preventDefault();
     const step=e.shiftKey?10:1;
     const dx=e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0;
     const dy=e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0;
-    state.sel.forEach(id=>{ const s=getShape(id); if(s&&isShape(id)){ s.x+=dx; s.y+=dy; } });
+    if (state.zoneSel.size) moveTopologyItems(model,selectedTopologyZones(),selShapes(),dx,dy);
+    else state.sel.forEach(id=>{ const s=getShape(id); if(s&&isShape(id)){ s.x+=dx; s.y+=dy; } });
     commit(); render(); syncProps();
   }
 });
@@ -11188,8 +11385,9 @@ $('#tabLib').onclick=()=>{ $('#tabLib').classList.add('active'); $('#tabStencil'
 /* ================= 示例拓扑 ================= */
 function loadSample(){
   if (state.dirty && !confirm('当前文档有未保存的修改, 确定加载示例吗?')) return;
-  model.shapes={}; model.order=[]; state.idc=0; state.sel.clear(); state.primaryId=null;
+  model.shapes={}; model.order=[]; state.idc=0; selectOnly(null);
   model.groups={};
+  loadTopologyZones(model);
     model.imagePool={};
   const S=(kind,x,y,txt)=>{ const s=createShape(kind,x,y); if(txt){s.text=txt;} return s.id; };
   const cloudId=S('cloud',60,40,'Internet');
@@ -11347,14 +11545,16 @@ init();
 /* ================= v0.3 AI 智能绘图 ================= */
 const AI = {
   settings: null,
-  history: [],          // 对话历史 [{role, content}]
   busy: false,
-  pendingConfirm: false,   // 有 AI 生成结果待确认时禁止再次发送
+  history: [],
+  recent: [],
+  reference: [],
+  plan: null,
+  planButton: null,
   attachments: [],         // 待发送的拓扑照片/截图 [{id,dataUrl,name,w,h}]
 };
 const AI_MAX_IMAGES = 2;
 const AI_IMAGE_MAX_DIM = 1800;
-const AI_KIND_WHITELIST = new Set(['router','switch','firewall','server','db','cloud','pc','laptop','phone','printer','globe','storage','cluster','software','rect','roundRect','ellipse','diamond','text','image']);
 
 /* ---- 多模态图片附件 ---- */
 function aiImageFileToData(file){
@@ -11495,64 +11695,6 @@ function aiSettingsDraft(){
 }
 
 /* ---- 系统提示词 v0.92 ---- */
-function aiBuildSystemPrompt(){
-  let p = '你是网络拓扑图绘制助手。用户用自然语言描述网络结构，你输出严格 JSON，禁止输出 JSON 以外的任何内容。' + '用户可能附加拓扑照片或截图；请先识别图中的设备类型、层级、数量、文字标注和连线关系，再转换为 JSON。看不清的内容不要编造，无法判断时在 message 中说明。\n'
-    + '可用素材(kind)：router路由器 / switch交换机 / firewall防火墙 / server服务器 / db数据库 / software软件 / cloud云 / pc台式机 / laptop笔记本 / phone手机 / printer打印机 / globe互联网 / storage存储 / cluster集群 / rect矩形 / roundRect圆角矩形 / ellipse椭圆 / diamond菱形 / text文本 / image素材库图片\n';
-  if (state.libFiles && state.libFiles.length){
-    p += '用户素材库图片(kind=image，source 填下列文件名之一)：\n' + state.libFiles.slice(0,50).map(f=>'- '+f.name).join('\n') + '\n';
-    if (state.libFiles.length > 50) p += '（素材库共 '+state.libFiles.length+' 张，仅展示部分，未找到请勿使用 image）\n';
-  } else {
-    p += '（当前素材库为空，请勿使用 kind=image）\n';
-  }
-  p += '输出格式(add/rebuild)：{"version":1,"action":"add"|"rebuild","shapes":[{"id":"r1","kind":"router","text":"核心路由器","fields":[{"k":"GPU","v":"4×A100"},{"k":"状态","v":"online"}]}],"connectors":[{"from":"r1","to":"s1","label":"千兆","kind":"line"}]}\n'
-    + '输出格式(update，仅当用户在既有画布上要求增删改时)：{"version":1,"action":"update","operations":[{"op":"add","shape":{"id":"s2","kind":"switch","text":"接入交换机","fields":[{"k":"IP","v":"10.0.0.2"}]}},{"op":"connect","from":"s1","to":"s2","label":"千兆"},{"op":"remove","target":"c3"},{"op":"modify","target":"c1","props":{"text":"核心路由器","fields":[{"k":"CPU","v":"78%"}]}},{"op":"relabel","connector":"e1","label":"万兆"}]}\n'
-    + '规则：\n'
-    + '- connectors 的 from/to 必须引用 shapes 中已定义的 id\n'
-    + '- update 的 target/from/to 引用用户消息中"画布现状"的 ref（c1/c2.../e1...）\n'
-    + '- kind=image 时 source 必须精确匹配素材库文件名列表\n'
-    + '- 不存在的设备类型不要编造，用最接近的素材替代\n'
-    + '- text 为设备标注（如"核心路由器"），无标注可省略\n'
-    + '- 节点可带自定义字段 fields:[{"k":"键","v":"值"}]，用于演示模式详情卡；用户提到 IP/CPU/内存/GPU/型号/状态等配置信息时提炼为字段，未提及可省略\n'
-    + '- GPU 显卡统一写作 {"k":"GPU","v":"4×A100"}（支持 4×A100 / A100 x4 / 2×A100 + 2×H800 混合写法），型号不要写进键名\n'
-    + '- update 的 modify 可用 props.fields 整体替换节点字段；add 的 shape 内可带 fields\n'
-    + '- 连接线默认 line 直线; 需要折线时 kind 填 elbow\n'
-    + '- action=rebuild 仅在用户明确要求清空/重画时使用，默认用 add\n'
-    + '- message 字段给用户一句简短说明\n'
-    + '- 单次输出总节点数不得超过 12 个，JSON 必须完整合法，禁止截断\n'
-    + '- 同类设备超过 6 台时必须合并为一个节点，text 标注数量(如「接入交换机 ×12」「PC ×20」)；6 台以内逐个列出\n'
-    + '- 若全部列出会超过 12 个节点，必须合并同类设备(优先合并终端 PC 和大量重复设备)，并在 message 中说明已合并、可继续追加生成\n'
-    + '- 严禁逐台列举大量设备(如几十上百台 PC)；用户要求「全部列出」时也不要照做\n'
-    + '- text 标注保持简短(不超过10字)\n'
-    + '- 布局方向为从上到下，请按层级组织节点：顶层(互联网/出口) → 中层(安全/路由) → 底层(交换/服务/终端)\n'
-    + '- 同一层级的节点之间不应有直接连线，连线应跨层级连接以保持清晰的层次结构\n'
-    + '- 尽量让拓扑结构呈树状或分层状，避免复杂的交叉连线';
-  return p;
-}
-/* ---- 画布摘要 ---- */
-function aiBuildCanvasSummary(){
-  const refs = {}; let ci = 0, ei = 0;
-  const shapes = [], conns = [];
-  for (const id of model.order){
-    const s = model.shapes[id];
-    if (!s) continue;
-    if (s.type === 'connector'){
-      const fr = Object.keys(refs).find(r => refs[r] === s.start.shapeId);
-      const tr = Object.keys(refs).find(r => refs[r] === s.end.shapeId);
-      if (fr && tr){
-        const ref = 'e'+(++ei);
-        refs[ref] = id;   // 连接线也写入 refs, 供 update 的 remove/relabel 引用
-        conns.push({ ref, from:fr, to:tr, label:s.text||'' });
-      }
-    } else {
-      const ref = 'c' + (++ci);
-      refs[ref] = id;
-      shapes.push({ ref, kind:s.kind, text:s.text||"", fields:(s.fields||[]).filter(f=>f&&f.k).map(f=>({k:f.k,v:f.v})), x:Math.round(s.x), y:Math.round(s.y) });
-    }
-  }
-  return { shapes, connectors: conns, refs };
-}
-
-/* ---- Global model API ---- */
 async function aiFetchError(resp){
   let msg = 'HTTP ' + resp.status;
   try{ const j = await resp.json(); msg = (j.error && (j.error.message || j.error.type)) || msg; }catch(e){}
@@ -11561,7 +11703,7 @@ async function aiFetchError(resp){
   return msg;
 }
 /* ---- v0.98: 流式 API 调用 ---- */
-async function aiCallStream(messages, signal, onChunk){
+async function aiCallStream(messages, signal, onContent){
   const resp = await fetch('/api/ai/topology', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -11569,206 +11711,52 @@ async function aiCallStream(messages, signal, onChunk){
     signal
   });
   if (!resp.ok) throw new Error(await aiFetchError(resp));
-  
+  if (!resp.body) throw new Error('模型未返回响应流');
   const reader = resp.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
   let fullContent = '';
-  
-  while (true) {
-    const { done, value } = await reader.read();
-    buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
-    if (done) buffer += '\n';
-    const lines = buffer.split('\n');
-    buffer = lines.pop() || '';  // 保留不完整的行
-    
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('data:') && trimmed.slice(5).trim() !== '[DONE]') {
-        let json;
-        try { json = JSON.parse(trimmed.slice(5).trim()); } catch(e) { continue; }
+  let completed = false, stopped = false;
+  try {
+    while (!completed) {
+      const { done, value } = await reader.read();
+      buffer += done ? decoder.decode() + '\n' : decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      let received = false;
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const data = trimmed.slice(5).trim();
+        if (data === '[DONE]') {
+          completed = true;
+          break;
+        }
+        if (!data) continue;
+        const json = JSON.parse(data);
         if (json.error) throw new Error(json.error.message || '模型响应中断');
-        const content = json.choices && json.choices[0] && json.choices[0].delta && json.choices[0].delta.content;
-        if (content) {
+        const choice = json.choices?.[0];
+        if (choice?.finish_reason && choice.finish_reason !== 'stop') {
+          throw new Error('模型未能正常完成回复，请缩短需求或重试。');
+        }
+        if (choice?.finish_reason === 'stop') stopped = true;
+        const content = choice?.delta?.content;
+        if (typeof content === 'string' && content) {
           fullContent += content;
-          if (onChunk) onChunk(content, fullContent);
+          received = true;
         }
       }
+      if (received) onContent?.(fullContent);
+      if (done) break;
     }
-    if (done) break;
+  } finally {
+    reader.cancel().catch(() => {});
+    reader.releaseLock();
   }
-  
+  if (!completed && !stopped) throw new Error('模型响应提前结束，请重试。');
   if (!fullContent) throw new Error('模型未返回内容');
   return fullContent;
 }
-/* ---- JSON 提取与校验 ---- */
-function aiExtractJson(text){
-  try{ return JSON.parse(text); }catch(e){}
-  const m = String(text).match(/```(?:json)?\s*([\s\S]*?)```/);
-  if (m){ try{ return JSON.parse(m[1]); }catch(e){} }
-  const start = String(text).indexOf('{');
-  if (start >= 0){
-    let depth = 0;
-    for (let i=start;i<text.length;i++){
-      if (text[i]==='{') depth++;
-      else if (text[i]==='}' && --depth===0){
-        try{ return JSON.parse(text.slice(start, i+1)); }catch(e2){}
-        break;
-      }
-    }
-  }
-  return null;
-}
-function aiValidateDsl(dsl){
-  if (!dsl || typeof dsl !== 'object') return ['AI 输出不是有效 JSON'];
-  if (!['add','rebuild','update'].includes(dsl.action)) return ['未知 action: ' + dsl.action];
-  if (dsl.action === 'update'){
-    if (!Array.isArray(dsl.operations) || !dsl.operations.length) return ['update 缺少 operations'];
-    return [];
-  }
-  if (!Array.isArray(dsl.shapes) || !dsl.shapes.length) return ['未识别到任何设备'];
-  if (dsl.shapes.length > 40) return ['节点过多(' + dsl.shapes.length + ' 个)，单次最多 40 个，请把需求拆小或用 ×N 合并同类设备'];
-  const issues = [], ids = new Set();
-  dsl.shapes.forEach((s, i) => {
-    if (!s.id) issues.push('第 '+(i+1)+' 个节点缺少 id');
-    if (ids.has(s.id)) issues.push('节点 id 重复: ' + s.id);
-    ids.add(s.id);
-    if (!AI_KIND_WHITELIST.has(s.kind)) issues.push('不支持的素材类型: ' + s.kind);
-    if (s.kind === 'image' && !s.source) issues.push('图片节点缺少 source: ' + (s.id||'?'));
-  });
-  (dsl.connectors || []).forEach((c, i) => {
-    if (!ids.has(c.from) || !ids.has(c.to)) issues.push('连线 '+(i+1)+' 引用了不存在的节点');
-    if (c.from && c.from === c.to) issues.push('连线 '+(i+1)+' 两端相同');
-  });
-  return issues;
-}
-
-
-/* ---- v0.98: 部分 JSON 解析器 ---- */
-function tryParsePartialJson(str){
-  if (!str || typeof str !== 'string') return null;
-  
-  try { return JSON.parse(str); } catch(e){}
-  
-  let fixed = str.trim();
-  fixed = fixed.replace(/,\s*$/, '');
-  
-  const openBrace = (fixed.match(/\{/g) || []).length;
-  const closeBrace = (fixed.match(/\}/g) || []).length;
-  const openBracket = (fixed.match(/\[/g) || []).length;
-  const closeBracket = (fixed.match(/\]/g) || []).length;
-  
-  for (let i = 0; i < openBracket - closeBracket; i++) fixed += ']';
-  for (let i = 0; i < openBrace - closeBrace; i++) fixed += '}';
-  
-  try { return JSON.parse(fixed); } catch(e){}
-  
-  const shapesMatch = fixed.match(/"shapes"\s*:\s*\[([\s\S]*?)(?:\]|$)/);
-  if (shapesMatch) {
-    try {
-      const shapesStr = '[' + shapesMatch[1].replace(/,\s*$/, '') + ']';
-      const shapes = JSON.parse(shapesStr);
-      return { shapes: shapes, connectors: [], partial: true };
-    } catch(e){}
-  }
-  
-  return null;
-}
-/* ---- 偏移布局结果到画布空白区 ---- */
-function offsetPositionsToCanvas(pos){
-  const bb = contentBBox();
-  const has = !!(bb.w || bb.h);
-  const ox = has ? Math.round(bb.x + bb.w + 120) : 80;
-  const oy = has ? Math.round(bb.y + 80) : 80;
-  let minX = Infinity, minY = Infinity;
-  Object.values(pos).forEach(p => { if (p.x<minX) minX=p.x; if (p.y<minY) minY=p.y; });
-  Object.keys(pos).forEach(id => {
-    pos[id].x = Math.round(ox + pos[id].x - minX);
-    pos[id].y = Math.round(oy + pos[id].y - minY);
-  });
-  return pos;
-}
-
-/* ---- 分层布局 v0.92: Sugiyama 简化版 ---- */
-function aiLayout(shapes, connectors){
-  /* 1. BFS 分层 */
-  const adj = {}, indeg = {}, depth = {};
-  shapes.forEach(s => { adj[s.id]=[]; indeg[s.id]=0; depth[s.id]=0; });
-  (connectors||[]).forEach(c => {
-    if (adj[c.from] && adj[c.to] && adj[c.from].indexOf(c.to) < 0){ adj[c.from].push(c.to); indeg[c.to]++; }
-  });
-  const queue = shapes.filter(s => indeg[s.id]===0).map(s => s.id);
-  let head = 0;
-  while (head < queue.length){
-    const u = queue[head++];
-    adj[u].forEach(v => { if (depth[v] < depth[u]+1) depth[v] = depth[u]+1; queue.push(v); });
-  }
-  const groups = {};
-  shapes.forEach(s => { const d = depth[s.id]; (groups[d] = groups[d] || []).push(s.id); });
-
-  /* 2. 节点尺寸映射 */
-  const ns = {};
-  shapes.forEach(s => {
-    const def = MASTER_DEFAULTS[s.kind];
-    ns[s.id] = { w: def ? def.w : 120, h: def ? def.h : 80 };
-  });
-
-  const layers = Object.keys(groups).sort((a,b)=>a-b);
-  const H_GAP = 60, V_GAP = 80;
-
-  /* 3. Barycenter 交叉减少 */
-  function barySort(layer, refLayer, dir){
-    const rpos = {}; refLayer.forEach((id,i) => { rpos[id]=i; });
-    const bary = layer.map(id => {
-      let sum=0, cnt=0;
-      if (dir==='down'){
-        refLayer.forEach(pid => { if (adj[pid] && adj[pid].includes(id)){ sum+=rpos[pid]; cnt++; } });
-      } else {
-        refLayer.forEach(nid => { if (adj[id] && adj[id].includes(nid)){ sum+=rpos[nid]; cnt++; } });
-      }
-      return cnt>0 ? sum/cnt : null;
-    });
-    const indexed = layer.map((id,i)=>({id,b:bary[i]}));
-    indexed.sort((a,c) => {
-      if (a.b===null && c.b===null) return 0;
-      if (a.b===null) return 1;
-      if (c.b===null) return -1;
-      return a.b - c.b;
-    });
-    return indexed.map(item=>item.id);
-  }
-  for (let pass=0; pass<3; pass++){
-    for (let i=1; i<layers.length; i++)
-      groups[layers[i]] = barySort(groups[layers[i]], groups[layers[i-1]], 'down');
-  }
-  for (let pass=0; pass<3; pass++){
-    for (let i=layers.length-2; i>=0; i--)
-      groups[layers[i]] = barySort(groups[layers[i]], groups[layers[i+1]], 'up');
-  }
-
-  /* 4. 坐标分配：按实际尺寸 + 居中对齐 */
-  const pos = {};
-  let yOff = 0;
-  layers.forEach(d => {
-    const layer = groups[d];
-    let totalW = 0, maxH = 0;
-    layer.forEach((id,j) => {
-      totalW += ns[id].w;
-      if (j < layer.length-1) totalW += H_GAP;
-      if (ns[id].h > maxH) maxH = ns[id].h;
-    });
-    let x = -totalW / 2;
-    layer.forEach(id => {
-      pos[id] = { x: x, y: yOff };
-      x += ns[id].w + H_GAP;
-    });
-    yOff += maxH + V_GAP;
-  });
-
-  /* 5. 偏移到画布空白区 */
-  return offsetPositionsToCanvas(pos);
-}
-/* ---- v0.98: ELK.js 布局引擎(内嵌) ---- */
 let _elkInstance = null;
 let _elkLoadStatus = 'idle'; // idle | loading | loaded | failed
 
@@ -11797,215 +11785,10 @@ async function loadELK(){
   return null;
 }
 
-function convertToELKFormat(shapes, connectors){
-  const children = shapes.map(s => {
-    const def = MASTER_DEFAULTS[s.kind];
-    const node = {
-      id: s.id,
-      width: def ? def.w : 120,
-      height: def ? def.h : 80,
-      labels: s.text ? [{ text: s.text }] : []
-    };
-      return node;
-  });
-  const edges = (connectors || []).map(c => ({
-    id: 'e_' + c.from + '_' + c.to,
-    sources: [c.from],
-    targets: [c.to],
-    labels: c.label ? [{ text: c.label }] : []
-  }));
-  const graph = { id: 'root', children, edges };
-  return graph;
+function aiScrollChat(){
+  const chat = $('#aiChat');
+  chat.scrollTop = chat.scrollHeight;
 }
-
-function convertFromELKFormat(elkResult){
-  const pos = {};
-  if (elkResult.children) {
-    for (const child of elkResult.children) {
-      pos[child.id] = { x: child.x, y: child.y };
-    }
-  }
-  return pos;
-}
-
-async function elkLayout(shapes, connectors){
-  const elk = await loadELK();
-  if (!elk) {
-    console.warn('[VisioWeb] ELK 实例不可用');
-    return null;
-  }
-  const graph = convertToELKFormat(shapes, connectors);
-  const options = {
-    'elk.algorithm': 'layered',
-    'elk.direction': 'DOWN',
-    'elk.spacing.nodeNode': '80',
-    'elk.layered.spacing.nodeNodeBetweenLayers': '120',
-    'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
-    'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
-    'elk.edgeRouting': 'ORTHOGONAL',
-    'elk.portConstraints': 'FREE',
-    'elk.layered.layering.strategy': 'LONGEST_PATH',
-    'elk.layered.cycleBreaking.strategy': 'DEPTH_FIRST',
-    'elk.separateConnectedComponents': 'true',
-    'elk.spacing.componentComponent': '60',
-    'elk.layered.wrapping.strategy': 'OFF',
-    'elk.layered.mergeEdges': 'false',
-    'elk.layered.mergeHierarchyEdges': 'false'
-  };
-  try {
-    const result = await elk.layout(graph, { layoutOptions: options });
-    return convertFromELKFormat(result);
-  } catch(e) {
-    console.warn('[VisioWeb] ELK 布局执行失败:', e);
-    return null;
-  }
-}
-
-async function aiLayoutAuto(shapes, connectors){
-  const elkPos = await elkLayout(shapes, connectors);
-  if (elkPos && Object.keys(elkPos).length > 0) {
-    return offsetPositionsToCanvas(elkPos);
-  }
-  return aiLayout(shapes, connectors);
-}
-
-/* ---- v0.92: update 模式新增节点定位 ---- */
-function aiFindSpot(kind, idx){
-  const def = MASTER_DEFAULTS[kind];
-  const w = def ? def.w : 120, h = def ? def.h : 80;
-  const bb = contentBBox();
-  const has = !!(bb.w || bb.h);
-  if (!has) return { x: 80, y: 80 };
-  const ox = Math.round(bb.x + bb.w + 100);
-  const oy = Math.round(bb.y + 40 + idx * (h + 60));
-  return { x: ox, y: oy };
-}
-/* ---- 素材库匹配 ---- */
-function aiMatchLibImage(source){
-  if (!state.libFiles || !state.libFiles.length) return null;
-  const exact = state.libFiles.find(f => f.name === source);
-  if (exact) return { file:exact.file, name:exact.name, url:exact.url, data:exact.data, exact:true, candidates:[] };
-  const kw = String(source||'').replace(/\.[a-z0-9]+$/i, '').toLowerCase();
-  if (!kw) return null;
-  const hits = state.libFiles.filter(f => {
-    const n = f.name.replace(/\.[a-z0-9]+$/i, '').toLowerCase();
-    return n.includes(kw) || kw.includes(n);
-  });
-  if (hits.length === 1) return { file:hits[0].file, name:hits[0].name, url:hits[0].url, data:hits[0].data, exact:false, candidates:[] };
-  if (hits.length > 1) return { file:null, name:source, url:null, exact:false, candidates:hits };
-  return null;
-}
-
-/* ---- 图生成器 ---- */
-/* v0.99.3: AI 输出自定义字段归一化(过滤空键/转字符串/去首尾空格) */
-function aiNormalizeFields(fields){
-  if (!Array.isArray(fields)) return [];
-  return fields.filter(f=>f&&f.k).map(f=>({k:String(f.k).trim(), v:(f.v==null?"":String(f.v)).trim()}));
-}
-async function aiApplyGraph(dsl, refsOverride){
-  // refs: update 模式引用画布摘要 ref; 传入预览时快照, 避免预览期间画布被改动导致引用错位
-  const refs = refsOverride || aiBuildCanvasSummary().refs;
-  if (dsl.action === 'rebuild'){ model.shapes={}; model.order=[]; model.groups={}; model.imagePool={}; state.sel.clear(); state.primaryId=null; state.idc=0; }
-  if (dsl.action === 'update'){
-    let added=0, removed=0, modified=0, failed=0, addIdx=0;
-    for (const op of (dsl.operations || [])){
-      try{
-        if (op.op === 'add' && op.shape){
-          const item = op.shape;
-          if (!AI_KIND_WHITELIST.has(item.kind)){ failed++; continue; }
-          const p = aiFindSpot(item.kind, addIdx++);
-          let s;
-          if (item.kind === 'image'){
-            const lib = aiMatchLibImage(item.source);
-            if (!lib || (!lib.file && !lib.data)){ failed++; continue; }
-            // v0.98 修复: v0.92 起素材库以 data URL 存储(file 为 null), 兼容新旧两种来源
-            const img = lib.data ? { data: lib.data, ...(await getImageDimensions(lib.data)) } : await readImageFile(lib.file, 1600);
-            const w = Math.min(240, img.w), h = Math.round(w*(img.h/img.w));
-            s = createShape('image', Math.round(p.x-w/2), Math.round(p.y-h/2), w, h);
-            s.imageId=imagePoolAdd(img.data); s.imgFit = 'fill'; s.origRatio = img.w / img.h;   // v0.55: 与手动插入一致, 记录原始横纵比
-          } else {
-            s = createShape(item.kind, p.x, p.y);
-            if (item.text) s.text = item.text;
-          }
-          if (Array.isArray(item.fields)) s.fields = aiNormalizeFields(item.fields);
-          if (item.id) refs[item.id] = s.id;   // 注册新节点引用, 供后续 connect 使用
-          added++;
-        } else if (op.op === 'connect'){
-          const a = refs[op.from], b = refs[op.to];
-          if (a && b){ const c = addConnectorBetween(a, b, op.kind==='elbow'?'elbow':'line'); if (op.label) c.text = op.label; }   // 默认直线
-          else { failed++; }
-        } else if (op.op === 'remove' && op.target){
-          const id = refs[op.target];
-          if (id && model.shapes[id]){
-            for (const cid of model.order.filter(i => isConn(i))){
-              const c = model.shapes[cid];
-              if ((c.start.shapeId===id) || (c.end.shapeId===id)) delete model.shapes[cid];
-            }
-            delete model.shapes[id];
-            removed++;
-          } else { failed++; }
-        } else if (op.op === 'modify' && op.target && op.props){
-          const s = model.shapes[refs[op.target]];
-          if (s && s.type === 'shape'){
-            if ('text' in op.props) s.text = String(op.props.text);
-            if ('fill' in op.props) s.fill = String(op.props.fill);
-            if ('stroke' in op.props) s.stroke = String(op.props.stroke);
-            if ('strokeWidth' in op.props) s.strokeWidth = parseFloat(op.props.strokeWidth);
-            if ('dash' in op.props) s.dash = op.props.dash ? String(op.props.dash) : null;
-            if ('fields' in op.props) s.fields = aiNormalizeFields(op.props.fields);
-            modified++;
-          } else { failed++; }
-        } else if (op.op === 'relabel' && op.connector && ('label' in op)){
-          const c = model.shapes[refs[op.connector]];
-          if (c && c.type === 'connector'){ c.text = String(op.label); modified++; }
-          else { failed++; }
-        } else {
-          failed++;   // 未知 op 或参数缺失
-        }
-      }catch(e){ failed++; /* 单操作失败跳过 */ }
-    }
-    model.order = model.order.filter(id => model.shapes[id]);
-    cleanupGroups();
-    commit(); render(); syncProps(); syncStatus(); fitContent();
-    // U8: 汇总失败操作, 让用户知道哪些没生效
-    let msg = '已执行修改：新增 '+added+'、删除 '+removed+'、修改 '+modified+'（可 Ctrl+Z 撤销）';
-    if (failed) msg += '；另有 '+failed+' 项操作未能执行(引用不存在或参数缺失)';
-    return msg;
-  }
-  const pos = await aiLayoutAuto(dsl.shapes, dsl.connectors);
-  const idMap = {};
-  for (const item of dsl.shapes){
-    try{
-      const p = pos[item.id] || {x:80, y:80};
-      let s;
-      if (item.kind === 'image'){
-        const lib = aiMatchLibImage(item.source);
-        if (!lib || (!lib.file && !lib.data)) continue;
-        // v0.98 修复: v0.92 起素材库以 data URL 存储(file 为 null), 兼容新旧两种来源
-        const img = lib.data ? { data: lib.data, ...(await getImageDimensions(lib.data)) } : await readImageFile(lib.file, 1600);
-        const w = Math.min(240, img.w), h = Math.round(w*(img.h/img.w));
-        s = createShape('image', Math.round(p.x-w/2), Math.round(p.y-h/2), w, h);
-        s.imageId=imagePoolAdd(img.data); s.imgFit = 'fill'; s.origRatio = img.w / img.h;   // v0.55: 与手动插入一致, 记录原始横纵比
-      } else {
-        s = createShape(item.kind, p.x, p.y);
-        if (item.text) s.text = item.text;
-      }
-      if (Array.isArray(item.fields)) s.fields = aiNormalizeFields(item.fields);
-      idMap[item.id] = s.id;
-    }catch(e){}
-  }
-  let connCount = 0;
-  (dsl.connectors || []).forEach(c => {
-    if (!idMap[c.from] || !idMap[c.to]) return;
-    const conn = addConnectorBetween(idMap[c.from], idMap[c.to], c.kind==='elbow'?'elbow':'line');   // 默认直线
-    if (c.label) conn.text = c.label;
-    connCount++;
-  });
-  commit(); render(); syncProps(); syncStatus(); fitContent();
-  return '已生成 '+Object.keys(idMap).length+' 个节点、'+connCount+' 条连线（可 Ctrl+Z 撤销）';
-}
-
-/* ---- 面板交互 ---- */
 function aiAppendMsg(role, content, extraCls, images){
   const chat = $('#aiChat');
   const div = document.createElement('div');
@@ -12030,7 +11813,7 @@ function aiAppendMsg(role, content, extraCls, images){
     div.appendChild(gallery);
   }
   chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
+  aiScrollChat();
   return div;
 }
 function aiShowThinking(label){
@@ -12043,218 +11826,6 @@ function aiShowThinking(label){
 }
 function aiRemoveThinking(){ const t = $('#aiThinking'); if (t) t.remove(); }
 
-
-async function aiSend(){
-  const input = $('#aiInput');
-  const text = input.value.trim();
-  const images = AI.attachments.slice();
-  const hasImages = images.length > 0;
-  if ((!text && !hasImages) || AI.busy) return;
-  if (AI.pendingConfirm){ showToast('请先确认或撤销上一条 AI 生成结果', 'warn'); return; }
-  AI.busy = true;
-  $('#aiSend').disabled = true;
-  const instruction = text || '请识别附图中的拓扑结构，并绘制到画布。';
-  const displayText = text || '请识别附图中的拓扑结构，并绘制到画布。';
-  input.value = '';
-  aiClearAttachments();
-  aiAppendMsg('user', displayText, '', images);
-  aiShowThinking(hasImages ? '正在识别图片并理解需求' : '');
-
-  const summary = aiBuildCanvasSummary();
-  AI.pendingRefs = summary.refs;
-  const systemPrompt = aiBuildSystemPrompt();
-  const canvasData = JSON.stringify({ shapes: summary.shapes, connectors: summary.connectors });
-  const canvasText = '画布现状(update 时引用 ref)：' + canvasData + '\n用户指令：' + instruction
-    + (hasImages ? '\n请先识别附图里的设备、层级、数量与连线关系，再输出 JSON。' : '');
-  const userContent = hasImages
-    ? [
-        { type: 'text', text: canvasText },
-        ...images.map(img => ({ type: 'image_url', image_url: { url: img.dataUrl } }))
-      ]
-    : canvasText;
-  const messages = [
-    { role: 'system', content: systemPrompt },
-    ...AI.history.slice(-10).map(h => ({ role: h.role, content: h.content })),
-    { role: 'user', content: userContent }
-  ];
-
-  const controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(), 300000); // 5分钟超时
-  
-  let streamDiv = null;
-  let streamBody = null;
-  let fullContent = '';
-  let chunkCount = 0;
-  let renderedNodes = new Set();
-  let tempNodes = [];
-  let tempConns = [];
-  
-  function cleanupTemp(){
-    tempNodes.forEach(n => { if (model.shapes[n.id]) { delete model.shapes[n.id]; model.order = model.order.filter(id => id !== n.id); } });
-    tempConns.forEach(c => { if (model.shapes[c.id]) { delete model.shapes[c.id]; model.order = model.order.filter(id => id !== c.id); } });
-    tempNodes = []; tempConns = []; renderedNodes.clear();
-    commit(); render(); syncProps();
-  }
-  
-  try{
-    const cfg = await aiLoadSettings();
-    if (!cfg.configured){
-      aiOpenSettings();
-      throw new Error('请先配置全局 AI');
-    }
-    const reply = await aiCallStream(messages, controller.signal, (chunk, full) => {
-      if (!streamDiv) {
-        aiRemoveThinking();
-        streamDiv = document.createElement('div');
-        streamDiv.className = 'ai-msg bot streaming';
-        const meta = document.createElement('div');
-        meta.className = 'ai-meta';
-        meta.innerHTML = 'AI <span style="font-size:10px;color:var(--brand-500);margin-left:4px;">实时绘图中...</span>';
-        streamDiv.appendChild(meta);
-        streamBody = document.createElement('div');
-        streamBody.className = 'ai-stream-body';
-        streamBody.style.maxHeight = '80px';
-        streamDiv.appendChild(streamBody);
-        $('#aiChat').appendChild(streamDiv);
-      }
-      
-      fullContent = full;
-      chunkCount++;
-      
-      const partial = tryParsePartialJson(fullContent);
-      if (partial && partial.shapes) {
-        let newNodes = false;
-        for (const shape of partial.shapes) {
-          if (!renderedNodes.has(shape.id) && shape.kind && shape.kind !== 'image') {
-            const pos = aiLayout([shape], []);
-            const p = pos[shape.id] || { x: 80 + tempNodes.length * 140, y: 80 };
-            const s = createShape(shape.kind, p.x, p.y);
-            if (shape.text) s.text = shape.text;
-            s._temp = true;
-            renderedNodes.add(shape.id);
-            tempNodes.push({ id: s.id, aiId: shape.id });
-            newNodes = true;
-          }
-        }
-        
-        if (partial.connectors) {
-          for (const conn of partial.connectors) {
-            const connKey = conn.from + '->' + conn.to;
-            if (!renderedNodes.has(connKey) && conn.from && conn.to) {
-              const fromNode = tempNodes.find(n => n.aiId === conn.from);
-              const toNode = tempNodes.find(n => n.aiId === conn.to);
-              if (fromNode && toNode) {
-                const c = addConnectorBetween(fromNode.id, toNode.id, conn.kind === 'elbow' ? 'elbow' : 'line');
-                if (conn.label) c.text = conn.label;
-                c._temp = true;
-                tempConns.push(c);
-                renderedNodes.add(connKey);
-              }
-            }
-          }
-        }
-        
-        if (newNodes) { render(); fitContent(); } // v0.98: 流式渲染不逐批 commit，确认时统一一次 commit
-      }
-      
-      if (chunkCount % 10 === 0) {
-        streamBody.textContent = '已生成 ' + tempNodes.length + ' 个节点、' + tempConns.length + ' 条连线...';
-        $('#aiChat').scrollTop = $('#aiChat').scrollHeight;
-      }
-    });
-    
-    clearTimeout(timer);
-    if (streamBody) streamBody.textContent = '已生成 ' + tempNodes.length + ' 个节点、' + tempConns.length + ' 条连线';
-    
-    const dsl = aiExtractJson(reply);
-    const issues = aiValidateDsl(dsl);
-    if (issues.length){
-      cleanupTemp();
-      if (streamDiv) streamDiv.remove();
-      const rlen = String(reply).length;
-      const truncHint = (rlen > 4000)
-        ? '\n\n提示：AI 输出约 ' + (rlen/1024).toFixed(1) + ' KB 且无法解析，通常是被单次输出上限截断。请把需求拆小，或用批量表述（如「每台接入交换机连 1 台 PC，其余用 ×N 标注」）。'
-        : '';
-      aiAppendMsg('bot', '生成失败：' + issues[0] + truncHint + '\n\n原始输出：\n' + String(reply).slice(0, 400), 'err');
-      return;
-    }
-    
-    AI.history.push({ role:'user', content: (text || '（已附拓扑图）') + (hasImages ? ' [附图]' : '') }, { role:'assistant', content: String(reply).slice(0, 600) });
-    if (AI.history.length > 40) AI.history.splice(0, AI.history.length - 40);
-    
-    if (streamDiv) {
-      const btns = document.createElement('div');
-      btns.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
-      
-      const keepBtn = document.createElement('button');
-      keepBtn.className = 'ac-apply';
-      keepBtn.textContent = '确认保留';
-      keepBtn.onclick = async () => {
-        keepBtn.disabled = true;
-        keepBtn.textContent = '应用中...';
-        // v0.98: 确认时统一走 aiApplyGraph(add/rebuild/update 完整执行, 含图片节点, 单次 commit)
-        try {
-          cleanupTemp();
-          const applyMsg = await aiApplyGraph(dsl, AI.pendingRefs);
-          AI.pendingRefs = null;
-          AI.pendingConfirm = false;
-          streamDiv.remove();
-          aiAppendMsg('bot', applyMsg);
-          showToast('已应用 AI 生成', 'success');
-        } catch(e) {
-          console.error('[VisioWeb] AI 应用失败:', e);
-          AI.pendingConfirm = false;
-          streamDiv.remove();
-          aiAppendMsg('bot', '应用失败：' + (e && e.message || e), 'err');
-        }
-      };
-      
-      const discardBtn = document.createElement('button');
-      discardBtn.className = 'ac-cancel';
-      discardBtn.textContent = '撤销生成';
-      discardBtn.onclick = () => {
-        cleanupTemp();
-        AI.pendingRefs = null;
-        AI.pendingConfirm = false;
-        streamDiv.remove();
-        aiAppendMsg('bot', '已撤销生成', 'info');
-      };
-      
-      btns.appendChild(keepBtn);
-      btns.appendChild(discardBtn);
-      streamDiv.appendChild(btns);
-      AI.pendingConfirm = true;
-      $('#aiChat').scrollTop = $('#aiChat').scrollHeight;
-    }
-    
-  }catch(err){
-    clearTimeout(timer);
-    aiRemoveThinking();
-    cleanupTemp();
-    if (streamDiv) streamDiv.remove();
-    
-    const aborted = (err && err.name === 'AbortError');
-    const m = String(err && err.message || err);
-    if (aborted){
-      aiAppendMsg('bot', '请求超时(300s), 已取消。', 'err');
-    } else {
-      const netFail = (err instanceof TypeError) || /failed to fetch|networkerror|load failed/i.test(m);
-      if (netFail){
-        aiAppendMsg('bot', '网络请求失败：' + m, 'err');
-      } else {
-        aiAppendMsg('bot', '请求失败：' + m, 'err');
-      }
-    }
-    input.value = text;
-    if (images.length && !AI.attachments.length){
-      AI.attachments = images.slice();
-      aiRenderAttachments();
-    }
-  }finally{
-    AI.busy = false;
-    $('#aiSend').disabled = false;
-  }
-}
 
 /* ---- 事件绑定 ---- */
 function aiSwitchTab(showAI){
@@ -12273,7 +11844,7 @@ function aiSwitchTab(showAI){
 $('#tabProps').addEventListener('click', () => aiSwitchTab(false));
 $('#tabAI').addEventListener('click', () => aiSwitchTab(true));
 $('#btnAI').addEventListener('click', () => aiSwitchTab(true));
-$('#aiSend').addEventListener('click', aiSend);
+$('#aiSend').addEventListener('click', () => aiSend());
 $('#aiPanel').addEventListener('paste', e => {
   const files = aiClipboardImageFiles(e);
   if (!files.length) return;
@@ -12336,19 +11907,13 @@ document.querySelectorAll('#aiQuickTips button[data-tip-text]').forEach(b => {
   });
 });
 $('#aiClearChat').addEventListener('click', () => {
-  if (AI.busy){ showToast('AI 正在生成中，请等待完成后再清空对话', 'warn'); return; }
-  $('#aiChat').innerHTML = '';
+  if (AI.busy){ showToast('请等 AI 完成本轮回复后再清空对话', 'warn'); return; }
+  aiSetPlan(null);
   AI.history = [];
-  AI.pendingRefs = null; AI.pendingConfirm = false;
+  AI.recent = [];
+  AI.reference = [];
+  $('#aiChat').innerHTML = '';
   aiClearAttachments();
-  let cleaned = false;
-  Object.keys(model.shapes).forEach(id => {
-    if (model.shapes[id] && model.shapes[id]._temp){ delete model.shapes[id]; cleaned = true; }
-  });
-  if (cleaned){
-    model.order = model.order.filter(id => model.shapes[id]);
-    commit(); render(); syncProps();
-  }
   showToast('对话记录已清空', 'info');
 });
 

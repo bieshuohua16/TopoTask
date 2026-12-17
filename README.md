@@ -9,7 +9,7 @@ TopoTash 是一个自带后端的完整 Web 应用。每个项目下有多个任
 - 项目设备清单：方案级 BOM、类别/状态/数量/价格、CSV 导出，设备↔拓扑节点双向关联
 - 全局设备模板库：手动录入或 CSV 导入常用设备，设备弹窗/拓扑节点可直接套用模板后再按项目修改
 - 全局 AI 助手：一处配置 OpenAI 兼容 API，对话式新建项目、补充任务；补任务会先追问目标再生成可编辑草稿，所有写入确认后才执行
-- 拓扑编辑器：系统架构图、逻辑拓扑、POC 部署图，节点级任务/设备联动；节点为 180×60 宽卡片，直接显示绑定的设备名称与「型号 × 数量」；支持粘贴拓扑照片/截图，由多模态模型识别后生成预览；支持 JSON / PNG / SVG / reveal.js 片段导出，画布自动保存到 TopoTash
+- 拓扑编辑器：系统架构图、逻辑拓扑、POC 部署图，节点级任务/设备联动；节点为 180×60 宽卡片，直接显示绑定的设备名称与「型号 × 数量」；支持流式对话明确绘图需求，也可粘贴拓扑照片/截图供多模态模型参考；支持 JSON / PNG / SVG / reveal.js 片段导出，画布自动保存到 TopoTash
 - 靛蓝品牌视觉：深蓝导航侧栏 + 浅灰工作区，顶栏固定全局搜索、AI 助手与新建项目；品牌标、favicon 与桌面快捷方式统一为蓝底圆环节点网络；拓扑画布复用同一套设计 token
 - 桌面速记浮窗：一行输入**记待办 / 建项目**（`#` 售前阶段、`@` 项目），标题栏「工作台」一键回主站
 - SQLite 持久化，数据全部落在项目根目录，离线可用
@@ -134,10 +134,16 @@ python app.py
 
 ## 测试
 
-测试只用标准库 `unittest`，不需要额外依赖；每个用例都会新建临时 SQLite 数据库，不会读写 `topotash.db`。
+后端测试使用标准库 `unittest`，涉及数据库的用例使用临时 SQLite，不会读写 `topotash.db`。
 
 ```bash
 python -m unittest discover -s tests -t . -v
+```
+
+拓扑前端测试使用 Node.js 22+ 的内置测试运行器，无需安装 npm 依赖。用例覆盖助手对话、Mermaid 协议、原位编辑和自动布局，不调用真实模型。
+
+```bash
+node --test tests/test_topology*.cjs
 ```
 
 覆盖范围：
@@ -199,7 +205,7 @@ TopoTash/
 ├── services.py                 # 领域服务：项目/任务/节点同步、经典任务台状态
 ├── services_ai.py              # AI：全局配置、模型客户端、工具定义、Agent 循环、草稿动作
 ├── services_devices.py         # 设备清单 / 全局设备模板 / 节点关联 / CSV
-├── topotash.db                 # 运行时数据库（init-db 生成）
+├── topotash.db                 # 本地运行时数据库（init-db 生成，不提交）
 ├── api/
 │   ├── __init__.py
 │   ├── projects.py             # 项目 + 经典任务台全量状态同步
@@ -226,9 +232,17 @@ TopoTash/
 │   ├── css/device-templates.css # 全局设备模板库
 │   ├── js/                     # shell / dashboard / board / project / tasks / devices / device-templates / editor / ai / diagram-thumbs / diagram-actions
 │   └── apps/
-│       ├── topology/           # 内置拓扑编辑器 + 桥接
+│       ├── topology/
+│       │   ├── index.html      # SVG 画布、绘图工具与选区交互
+│       │   ├── ai-topology-editor.js # 流式对话与画布操作调度
+│       │   ├── ai-topology.js  # Mermaid 协议解析与新图布局
+│       │   ├── ai-topology-edit.js # 现有拓扑的增量修改
+│       │   ├── topology-layout.js # 节点对齐、锚点与连线路径
+│       │   ├── topology-zones.js  # 分区框、成员关系与交互
+│       │   ├── topotash-topology-bridge.js # 自动保存、任务与设备联动
+│       │   └── topotash-topology.css
 │       └── tasks/              # 旧版任务台兼容页（不再有入口，仅供旧数据回看）
-├── tests/                      # unittest 全量测试（临时数据库，不碰 topotash.db）
+├── tests/                      # 后端与拓扑前端测试
 │   ├── support.py              # 测试用临时库与请求辅助
 │   ├── test_api_projects.py    # 项目 CRUD 与任务台状态桥接
 │   ├── test_api_tasks.py       # 任务、子任务、标签、任务↔图纸关联
@@ -240,6 +254,7 @@ TopoTash/
 │   ├── test_ai.py              # AI 草稿/确认/配置/会话（假模型，不联网）
 │   ├── test_ai_config.py       # AI 配置校验、工具循环、草稿生命周期
 │   ├── test_ai_topology.py     # 拓扑绘图全局配置、流式代理与密钥隔离
+│   ├── test_topology*.cjs      # 拓扑助手、协议、原位编辑与布局
 │   ├── test_devices.py         # 设备 CRUD、筛选汇总、节点关联、CSV、级联清理
 │   ├── test_device_templates.py # 模板 CRUD、重复校验、CSV 预览/导入、页面路由
 │   ├── test_regressions.py     # 草稿冲突、数据保留、并发、查询与启动回归
@@ -384,7 +399,7 @@ PUT    /api/capture/autostart                 开关开机自启
 
 - 单用户本地应用，没有认证 / 多租户 / 冲突合并；同一个项目不要同时在两个浏览器里编辑。
 - 拓扑图缩略图暂用占位图，未生成真实 PNG 预览。
-- 全局助手等待完整回复，其拓扑工具为只读；编辑器内的 AI 绘图支持流式生成与确认应用。任务与项目支持草稿确认后读写。
+- 全局助手的拓扑工具仍为只读。编辑器内的 AI 助手支持多轮流式对话；明确下达指令或确认方案后才操作画布。新图使用内部 Mermaid 协议，已有拓扑支持原位扩容、改名和接线。结果校验后一次写入、可一步撤销，不覆盖整图。任务与项目支持草稿确认后读写。
 - AI 模型需支持 OpenAI 兼容的 `tools` / function calling，否则无法生成项目/任务草稿。
 - 设备清单首版支持手动新增、编辑、筛选、CSV 导出与拓扑节点关联；设备清单 CSV/Excel 导入、从拓扑批量生成、设备↔任务、AI 管理设备暂未实现。
 - 设备模板库支持手动录入与 CSV 导入；暂不提供模板导出、模板默认数量/供应商、批量删除；模板 CSV 下载为仅表头的标准格式。

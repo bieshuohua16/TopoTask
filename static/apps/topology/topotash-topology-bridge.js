@@ -90,6 +90,7 @@
     model.shapes = data.shapes || {};
     model.order = data.order || Object.keys(model.shapes);
     model.groups = data.groups || {};
+    loadTopologyZones(model,data.zones);
     model.imagePool = data.imagePool || {};
     ensureShapeDefaults();
     if (typeof imagePoolMigrate === 'function') imagePoolMigrate();
@@ -100,8 +101,7 @@
       const n = parseInt(String(id).replace(/\D/g, '')) || 0;
       if (n > state.idc) state.idc = n;
     }
-    state.sel.clear();
-    state.primaryId = null;
+    selectOnly(null);
     state.history = [];
     state.hIndex = -1;
     state.dirty = false;
@@ -159,8 +159,7 @@
         body: {
           content: {
             app: 'topotash', version: 2,
-            shapes: model.shapes, order: model.order,
-            groups: model.groups, imagePool: model.imagePool
+            ...model
           }
         }
       });
@@ -226,6 +225,7 @@
       shapes,
       order,
       groups: model.groups || {},
+      zones: model.zones,
       imagePool: model.imagePool || {}
     };
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
